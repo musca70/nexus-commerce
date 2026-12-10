@@ -191,6 +191,7 @@ Fatti verificati sui sorgenti trunk WooCommerce/WordPress — NON rimettere in d
 - **Escaping**: `esc_html()` accetta UN solo argomento → per stringhe tradotte usare `esc_html__()`/`esc_html_e()`. Messaggi JSON consumati via `textContent` lato JS: `__()` grezzo (già escaped in uscita dall'header JSON).
 - `current_time( $type, $gmt )`: 2° arg è bool. Datetime locale da timestamp: `wp_date( 'Y-m-d H:i:s', $ts )`.
 - `nxc_asset_version()` è definito SOLO in `inc/variation-swatches.php`.
+- **Elementor Pro Theme Builder**: il hook `elementor/theme/register_locations` è una ACTION che passa l'oggetto `Locations_Manager` (da Pro 2.0 l'API è a metodi, mai array — trattarla come array = fatal "Cannot use object as array"). Metodi reali: `register_all_core_location()` (**singolare**; non esiste il plurale) e `register_location( $slug, array( 'label' => ... ) )` — la chiave del nome editor è `label`, NON `prettyName` (API pre-2.0). Verificato sul sorgente `modules/theme-builder/classes/locations-manager.php`.
 
 ### 10.2 Consenso / CMP
 - Cookie `nxc_consent`: JSON `{categories:{analytics,marketing}, timestamp, ...}` URL-encoded, `httponly => false`. Letture PHP: `rawurldecode`; JS: `decodeURIComponent`.
@@ -208,6 +209,7 @@ Fatti verificati sui sorgenti trunk WooCommerce/WordPress — NON rimettere in d
 ### 10.4 Admin / Settings
 - Secret (API key, token, secret): mai stampati nella form; input vuoto = mantieni il valore esistente (mai sovrascrivere con vuoto).
 - `register_setting` sempre con `'default'` + `sanitize_callback` dedicata (es. `nxc_sanitize_tracking_settings()`, `nxc_newsletter_sanitize_settings()` condivisa con theme-options).
+- **Un solo owner per option/sanitizer**: le impostazioni di tracking vivono SOLO nel tab "Tracking & CAPI" di `theme-options.php` (regola 9.5): `nxc_sanitize_tracking_settings()` è definita solo lì, e `tracking-datalayer.php` possiede esclusivamente defaults/getter (`nxc_tracking_get_defaults()`, `nxc_tracking_get_settings()`) + logica frontend. Il sanitizer itera le chiavi dei default (mai liste hardcoded: ometterebbero chiavi come `ga4_api_secret`, azzerate a ogni save) e preserva i segreti (`meta_capi_token`, `ga4_api_secret`) quando il campo password arriva vuoto. La vecchia pagina admin top-level "Tracking" di `tracking-datalayer.php` è stata rimossa (duplicava il tab ed esponeva i token in campi text).
 - Tabelle custom tema: dbDelta su `after_switch_theme`, `$charset` da `get_charset_collate()`, colonne testuali `TEXT NULL`, creation lazy con guard static + `SHOW TABLES` quando serve compatibilità HPOS/DB esterni.
 
 ### 10.5 Validazione obbligatoria

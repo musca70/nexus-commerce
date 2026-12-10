@@ -37,28 +37,6 @@ function nxc_tracking_get_defaults(): array {
 }
 
 /**
- * Sanifica le impostazioni di tracking salvate dal pannello.
- *
- * @param mixed $input Input grezzo da options.php.
- * @return array
- */
-function nxc_sanitize_tracking_settings( $input ): array {
-	$input    = is_array( $input ) ? $input : array();
-	$defaults = nxc_tracking_get_defaults();
-
-	$clean = array();
-	foreach ( array_keys( $defaults ) as $key ) {
-		if ( 'enable_server_side' === $key ) {
-			$clean[ $key ] = ! empty( $input[ $key ] ) ? '1' : '0';
-			continue;
-		}
-		$clean[ $key ] = isset( $input[ $key ] ) ? sanitize_text_field( $input[ $key ] ) : '';
-	}
-
-	return $clean;
-}
-
-/**
  * Recupera le impostazioni di tracking con i valori di default.
  *
  * @return array
@@ -70,214 +48,7 @@ function nxc_tracking_get_settings(): array {
 }
 
 /* ================================================================ */
-/*  2.  ADMIN PAGE — Opzione nxc_tracking_settings                  */
-/* ================================================================ */
-
-/**
- * Registra la pagina admin di configurazione tracking.
- */
-function nxc_register_tracking_admin_page(): void {
-	add_menu_page(
-		'Tracking Settings',
-		'Tracking',
-		'manage_options',
-		'nxc-tracking',
-		'nxc_render_tracking_admin_page',
-		'dashChartPie',
-		60
-	);
-}
-add_action( 'admin_menu', 'nxc_register_tracking_admin_page' );
-
-/**
- * Registra i campi dell'option per whitelist WordPress.
- */
-function nxc_register_tracking_settings_fields(): void {
-	$defaults = nxc_tracking_get_defaults();
-
-	register_setting(
-		'nxc_tracking_group',
-		NXC_TRACKING_OPTION,
-		array(
-			'type'              => 'array',
-			'default'           => $defaults,
-			'sanitize_callback' => 'nxc_sanitize_tracking_settings',
-		)
-	);
-
-	add_settings_section(
-		'nxc_tracking_main',
-		'Container & Measurement IDs',
-		'__return_empty_string',
-		'nxc-tracking'
-	);
-
-	add_settings_field(
-		'nxc_trk_gtm',
-		'GTM Container ID',
-		'nxc_tracking_field_text',
-		'nxc-tracking',
-		'nxc_tracking_main',
-		array( 'id' => 'gtm_container_id', 'label' => 'es. GTM-XXXXXX' )
-	);
-
-	add_settings_field(
-		'nxc_trk_ga4',
-		'GA4 Measurement ID',
-		'nxc_tracking_field_text',
-		'nxc-tracking',
-		'nxc_tracking_main',
-		array( 'id' => 'ga4_measurement_id', 'label' => 'es. G-XXXXXXXXXX' )
-	);
-
-	add_settings_field(
-		'nxc_trk_ads',
-		'Google Ads Conversion ID (opzionale)',
-		'nxc_tracking_field_text',
-		'nxc-tracking',
-		'nxc_tracking_main',
-		array( 'id' => 'google_ads_conversion_id', 'label' => 'es. AW-XXXXXXX' )
-	);
-
-	add_settings_section(
-		'nxc_tracking_meta',
-		'Meta Pixel & CAPI',
-		'__return_empty_string',
-		'nxc-tracking'
-	);
-
-	add_settings_field(
-		'nxc_trk_pixel',
-		'Meta Pixel ID',
-		'nxc_tracking_field_text',
-		'nxc-tracking',
-		'nxc_tracking_meta',
-		array( 'id' => 'meta_pixel_id', 'label' => 'es. 1234567890' )
-	);
-
-	add_settings_field(
-		'nxc_trk_capi_token',
-		'Meta CAPI Access Token',
-		'nxc_tracking_field_text',
-		'nxc-tracking',
-		'nxc_tracking_meta',
-		array( 'id' => 'meta_capi_token', 'label' => 'Opzionale — Server-Side' )
-	);
-
-	add_settings_field(
-		'nxc_trk_ga4_secret',
-		'GA4 API Secret (Measurement Protocol)',
-		'nxc_tracking_field_text',
-		'nxc-tracking',
-		'nxc_tracking_meta',
-		array( 'id' => 'ga4_api_secret', 'label' => 'Opzionale — obbligatorio per il forward server-side GA4' )
-	);
-
-	add_settings_field(
-		'nxc_trk_server_side',
-		'Abilita Server-Side Forwarding',
-		'nxc_tracking_field_checkbox',
-		'nxc-tracking',
-		'nxc_tracking_meta',
-		array( 'id' => 'enable_server_side' )
-	);
-}
-add_action( 'admin_init', 'nxc_register_tracking_settings_fields' );
-
-/**
- * Render del campo text per gli ID.
- *
- * @param array $args Args con 'id'.
- */
-function nxc_tracking_field_text( array $args ): void {
-	$settings = nxc_tracking_get_settings();
-	$value    = esc_attr( isset( $settings[ $args['id'] ] ) ? $settings[ $args['id'] ] : '' );
-	$label    = isset( $args['label'] ) ? $args['label'] : '';
-	?>
-	<input type="text" id="<?php echo esc_attr( $args['id'] ); ?>" name="<?php echo esc_attr( NXC_TRACKING_OPTION ); ?>[<?php echo esc_attr( $args['id'] ); ?>]" value="<?php echo $value; ?>" class="regular-text" />
-	<label for="<?php echo esc_attr( $args['id'] ); ?>">
-		<?php echo esc_html( $label ); ?>
-	</label>
-	<?php
-}
-
-/**
- * Render del campo checkbox.
- *
- * @param array $args Args con 'id'.
- */
-function nxc_tracking_field_checkbox( array $args ): void {
-	$settings = nxc_tracking_get_settings();
-	$checked  = ! empty( $settings[ $args['id'] ] ) ? 'checked' : '';
-	?>
-	<input type="checkbox" id="<?php echo esc_attr( $args['id'] ); ?>" name="<?php echo esc_attr( NXC_TRACKING_OPTION ); ?>[<?php echo esc_attr( $args['id'] ); ?>]" value="1" <?php echo esc_attr( $checked ); ?> />
-	<label for="<?php echo esc_attr( $args['id'] ); ?>">
-		<?php echo esc_html( 'Abilita l\'invio server-side (Meta CAPI / GA4 Measurement Protocol)' ); ?>
-	</label>
-	<?php
-}
-
-/**
- * Renderizza la pagina admin completa.
- */
-function nxc_render_tracking_admin_page(): void {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html( 'Accesso non autorizzato.' ) );
-	}
-
-	$settings = nxc_tracking_get_settings();
-	?>
-	<div class="wrap">
-		<h1><?php echo esc_html( 'Tracking & DataLayer Settings' ); ?></h1>
-
-		<form method="post" action="options.php">
-			<?php
-			settings_fields( 'nxc_tracking_group' );
-			do_settings_sections( 'nxc-tracking' );
-			submit_button( esc_html( 'Salva Impostazioni Tracking' ) );
-			?>
-		</form>
-
-		<hr />
-
-		<h2><?php echo esc_html( 'Stato Integrazioni' ); ?></h2>
-		<table class="widefat">
-			<thead>
-				<tr>
-					<th><?php echo esc_html( 'Servizio' ); ?></th>
-					<th><?php echo esc_html( 'Stato' ); ?></th>
-					<th><?php echo esc_html( 'ID Configurato' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					<td><?php echo esc_html( 'GTM' ); ?></td>
-					<td><?php echo ! empty( $settings['gtm_container_id'] ) ? esc_html( 'Configurato' ) : esc_html( 'Non configurato' ); ?></td>
-					<td><?php echo esc_html( $settings['gtm_container_id'] ); ?></td>
-				</tr>
-				<tr>
-					<td><?php echo esc_html( 'GA4' ); ?></td>
-					<td><?php echo ! empty( $settings['ga4_measurement_id'] ) ? esc_html( 'Configurato' ) : esc_html( 'Non configurato' ); ?></td>
-					<td><?php echo esc_html( $settings['ga4_measurement_id'] ); ?></td>
-				</tr>
-				<tr>
-					<td><?php echo esc_html( 'Meta Pixel' ); ?></td>
-					<td><?php echo ! empty( $settings['meta_pixel_id'] ) ? esc_html( 'Configurato' ) : esc_html( 'Non configurato' ); ?></td>
-					<td><?php echo esc_html( $settings['meta_pixel_id'] ); ?></td>
-				</tr>
-				<tr>
-					<td><?php echo esc_html( 'Meta CAPI' ); ?></td>
-					<td><?php echo ( ! empty( $settings['meta_capi_token'] ) && '1' === $settings['enable_server_side'] ) ? esc_html( 'Abilitato' ) : esc_html( 'Disabilitato' ); ?></td>
-					<td><?php echo ! empty( $settings['meta_capi_token'] ) ? esc_html( 'Configurato' ) : esc_html( '—' ); ?></td>
-				</tr>
-			</tbody>
-		</table>
-	</div>
-	<?php
-}
-
-/* ================================================================ */
-/*  3.  GTM / GA4 — Head Script (Google Consent Mode v2 ready)      */
+/*  2.  GTM / GA4 — Head Script (Google Consent Mode v2 ready)      */
 /* ================================================================ */
 
 /**
@@ -357,7 +128,7 @@ function nxc_inject_gtm_ga4_script(): void {
 add_action( 'wp_head', 'nxc_inject_gtm_ga4_script', 2 );
 
 /* ================================================================ */
-/*  4.  META PIXEL — Load solo con consenso marketing               */
+/*  3.  META PIXEL — Load solo con consenso marketing               */
 /* ================================================================ */
 
 /**
@@ -475,7 +246,7 @@ function nxc_inject_meta_pixel_listener(): void {
 add_action( 'wp_head', 'nxc_inject_meta_pixel_listener', 5 );
 
 /* ================================================================ */
-/*  5.  DATAYER — Dati WooCommerce standard                       */
+/*  4.  DATAYER — Dati WooCommerce standard                       */
 /* ================================================================ */
 
 /**
@@ -585,7 +356,7 @@ function nxc_build_checkout_datalayer( $cart = null ): array {
 }
 
 /* ================================================================ */
-/*  6.  FRONTEND EVENTS — GA4 Ecommerce + Meta Pixel              */
+/*  5.  FRONTEND EVENTS — GA4 Ecommerce + Meta Pixel              */
 /* ================================================================ */
 
 /**
@@ -634,7 +405,7 @@ function nxc_get_frontend_tracking_data(): array {
 }
 
 /* ================================================================ */
-/*  7.  PRODUCT PAGE — DataLayer JSON-LD + Data Attributes         */
+/*  6.  PRODUCT PAGE — DataLayer JSON-LD + Data Attributes         */
 /* ================================================================ */
 
 /**
@@ -688,7 +459,7 @@ add_action( 'woocommerce_shop_loop_item_title', 'nxc_inject_product_datalayer_at
 add_action( 'woocommerce_single_product_summary', 'nxc_inject_product_datalayer_attributes', 5, 0 );
 
 /* ================================================================ */
-/*  8.  CHECKOUT / THANK-YOU PAGE — Order DataLayer               */
+/*  7.  CHECKOUT / THANK-YOU PAGE — Order DataLayer               */
 /* ================================================================ */
 
 /**
@@ -784,7 +555,7 @@ function nxc_inject_order_datalayer(): void {
 add_action( 'woocommerce_thankyou', 'nxc_inject_order_datalayer', 20 );
 
 /* ================================================================ */
-/*  10.  REST API — /wp-json/nxc/v1/track                            */
+/*  8.  REST API — /wp-json/nxc/v1/track                            */
 /* ================================================================ */
 
 /**
@@ -886,7 +657,7 @@ function nxc_handle_tracking_endpoint( $request ): WP_REST_Response {
 }
 
 /* ================================================================ */
-/*  11.  SERVER-SIDE FORWARDING — Meta CAPI + GA4 MP              */
+/*  9.  SERVER-SIDE FORWARDING — Meta CAPI + GA4 MP              */
 /* ================================================================ */
 
 /**
@@ -1105,7 +876,7 @@ function nxc_forward_to_ga4_mp( array $settings, string $event, string $event_id
 }
 
 /* ================================================================ */
-/*  12.  AJAX HANDLER — NXC AJAX add-to-cart tracking              */
+/*  10.  AJAX HANDLER — NXC AJAX add-to-cart tracking              */
 /* ================================================================ */
 
 /**
@@ -1162,7 +933,7 @@ add_action( 'wp_ajax_nxc_track_event', 'nxc_ajax_tracking_handler' );
 add_action( 'wp_ajax_nopriv_nxc_track_event', 'nxc_ajax_tracking_handler' );
 
 /* ================================================================ */
-/*  13.  ENQUEUE ASSETS — JS del modulo tracking                  */
+/*  11.  ENQUEUE ASSETS — JS del modulo tracking                  */
 /* ================================================================ */
 
 /**

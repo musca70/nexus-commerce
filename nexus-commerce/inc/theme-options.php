@@ -135,7 +135,15 @@ function nxc_register_theme_options_fields(): void {
     add_settings_field( 'nxc_consent_log_stats', esc_html__( 'Statistiche Consent Log', 'nexus-commerce' ), 'nxc_render_consent_log_stats', 'nexus-commerce-gdpr', 'nxc_gdpr_main' );
 
     /* —– Tracking & CAPI —– */
-    register_setting( 'nxc_tracking_group', 'nxc_tracking_settings', 'nxc_sanitize_tracking_settings' );
+    register_setting(
+        'nxc_tracking_group',
+        'nxc_tracking_settings',
+        array(
+            'type'              => 'array',
+            'default'           => nxc_tracking_get_defaults(),
+            'sanitize_callback' => 'nxc_sanitize_tracking_settings',
+        )
+    );
 
     add_settings_section( 'nxc_tracking_main', esc_html__( 'Container & Measurement IDs', 'nexus-commerce' ), '__return_empty_string', 'nexus-commerce-tracking' );
 
@@ -147,6 +155,7 @@ function nxc_register_theme_options_fields(): void {
 
     add_settings_field( 'nxc_trk_pixel',      esc_html__( 'Meta Pixel ID', 'nexus-commerce' ), 'nxc_render_text_field', 'nexus-commerce-tracking', 'nxc_tracking_meta', array( 'id' => 'meta_pixel_id', 'label' => esc_html__( 'es. 1234567890', 'nexus-commerce' ) ) );
     add_settings_field( 'nxc_trk_capi_token',  esc_html__( 'Meta CAPI Access Token', 'nexus-commerce' ), 'nxc_render_password_field', 'nexus-commerce-tracking', 'nxc_tracking_meta', array( 'id' => 'meta_capi_token', 'label' => esc_html__( 'Opzionale — Server-Side', 'nexus-commerce' ) ) );
+    add_settings_field( 'nxc_trk_ga4_secret',  esc_html__( 'GA4 API Secret', 'nexus-commerce' ), 'nxc_render_password_field', 'nexus-commerce-tracking', 'nxc_tracking_meta', array( 'id' => 'ga4_api_secret', 'label' => esc_html__( 'Opzionale — obbligatorio per il forward server-side GA4 (Measurement Protocol).', 'nexus-commerce' ) ) );
     add_settings_field( 'nxc_trk_server_side', esc_html__( 'Abilita Server-Side Forwarding', 'nexus-commerce' ), 'nxc_render_checkbox_field', 'nexus-commerce-tracking', 'nxc_tracking_meta', array( 'id' => 'enable_server_side' ) );
 
     /* —– Performance & Security —– */
@@ -239,6 +248,16 @@ function nxc_sanitize_gdpr_settings( $input ): array {
 /**
  * Sanitizza le impostazioni Tracking & CAPI.
  *
+ * UNICA implementazione del sanitizer per l'option nxc_tracking_settings:
+ * il modulo inc/tracking-datalayer.php possiede solo defaults/getter e la
+ * logica frontend (la sua vecchia pagina admin self-contained è stata
+ * rimossa — le impostazioni vivono nel tab "Tracking & CAPI" di questo
+ * pannello, vedi PROJECT_RULES 9.5).
+ *
+ * Itera TUTTE le chiavi dei default: nessuna chiave viene persa al save
+ * (il bug della versione precedente era la lista hardcoded che ometteva
+ * ga4_api_secret, azzerato a ogni salvataggio del tab).
+ *
  * @param mixed $input
  * @return array
  */
@@ -247,19 +266,28 @@ function nxc_sanitize_tracking_settings( $input ): array {
         return array();
     }
     $defaults = nxc_tracking_get_defaults();
+    $stored   = get_option( 'nxc_tracking_settings', array() );
     $clean    = array();
-    $clean['gtm_container_id']      = isset( $input['gtm_container_id'] ) ? sanitize_text_field( $input['gtm_container_id'] ) : '';
-    $clean['ga4_measurement_id']    = isset( $input['ga4_measurement_id'] ) ? sanitize_text_field( $input['ga4_measurement_id'] ) : '';
-    $clean['google_ads_conversion_id'] = isset( $input['google_ads_conversion_id'] ) ? sanitize_text_field( $input['google_ads_conversion_id'] ) : '';
-    $clean['meta_pixel_id']         = isset( $input['meta_pixel_id'] ) ? sanitize_text_field( $input['meta_pixel_id'] ) : '';
-    // CAPI token: il campo password viene renderizzato VUOTO (il valore non
-    // va esposto nell'HTML), quindi un input vuoto significa "non modificare":
-    // si preserva il token salvato invece di sovrascriverlo con ''.
-    $stored = get_option( 'nxc_tracking_settings', array() );
-    $clean['meta_capi_token']       = ( isset( $input['meta_capi_token'] ) && '' !== trim( (string) $input['meta_capi_token'] ) )
-        ? sanitize_text_field( $input['meta_capi_token'] )
-        : ( is_array( $stored ) && isset( $stored['meta_capi_token'] ) ? $stored['meta_capi_token'] : '' );
-    $clean['enable_server_side']    = isset( $input['enable_server_side'] ) ? ( '1' === $input['enable_server_side'] ? '1' : '0' ) : '0';
+
+    foreach ( array_keys( $defaults ) as $key ) {
+        if ( 'enable_server_side' === $key ) {
+            $clean[ $key ] = ! empty( $input[ $key ] ) ? '1' : '0';
+            continue;
+        }
+
+        $submitted = isset( $input[ $key ] ) ? sanitize_text_field( $input[ $key ] ) : '';
+
+        // Segreti (Meta CAPI token, GA4 API secret): i campi password vengono
+        // renderizzati VUOTI (il valore non va esposto nell'HTML), quindi un
+        // input vuoto significa "non modificare": si preserva il valore
+        // salvato invece di sovrascriverlo con ''.
+        if ( '' === $submitted && in_array( $key, array( 'meta_capi_token', 'ga4_api_secret' ), true ) ) {
+            $submitted = ( is_array( $stored ) && isset( $stored[ $key ] ) ) ? $stored[ $key ] : '';
+        }
+
+        $clean[ $key ] = $submitted;
+    }
+
     return $clean;
 }
 
@@ -755,7 +783,8 @@ function nxc_tracking_tab_fields_desc(): array {
         'google_ads_conversion_id' => 'ID conversione Google Ads nel formato "AW-XXXXXXX". Opzionale: serve solo se tracci i conversioni oltre alle visite. Trovi il codice nella campagna Ads > Impostazioni.',
         'meta_pixel_id'            => 'ID del Meta Pixel (9-10 cifre numeriche). Trovi questo ID in Meta Business Suite > Impostazioni > Pixel. Abilita il tracciamento Facebook/Instagram.',
         'meta_capi_token'          => 'Access Token per Conversion API (server-side). Trovi questo token in Meta Business Suite > Impostazioni > API di conversione. Abilita il forwarding server-side dei dati.',
-        'enable_server_side'       => 'Abilita l\'invio server-side degli eventi di tracciamento a Meta (CAPI). Richiede che l\'Access Token sia stato configurato sopra. Aumenta l\'accuratezza del reporting ads.',
+        'ga4_api_secret'           => 'API Secret del Measurement Protocol di Google Analytics 4. Necessario solo per l\'invio server-side degli eventi GA4; si genera nelle impostazioni del data stream in GA4.',
+        'enable_server_side'       => 'Abilita l\'invio server-side degli eventi di tracciamento a Meta (CAPI) e GA4 (Measurement Protocol). Richiede i rispettivi token/secret configurati sopra. Aumenta l\'accuratezza del reporting ads.',
     );
 }
 

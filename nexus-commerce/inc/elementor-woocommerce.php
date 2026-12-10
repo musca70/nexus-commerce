@@ -2,11 +2,14 @@
 /**
  * Nexus Commerce — Elementor WooCommerce Integration Module
  *
- * Registra le location Elementor Pro (header, footer, single, archive,
- * single-product, product-archive), espone endpoint AJAX/REST leggeri per
- * l'aggiornamento dinamico del badge del carrello, gestisce il shortcode
- * [nxc_free_shipping_bar] e fornisce il supporto pulito ai canvas Elementor
- * full-width senza wrapper ridondanti.
+ * Espone endpoint AJAX/REST leggeri per l'aggiornamento dinamico del badge
+ * del carrello, gestisce lo shortcode [nxc_free_shipping_bar], gli asset del
+ * modulo WooCommerce UX e il supporto pulito ai canvas Elementor full-width
+ * senza wrapper ridondanti.
+ *
+ * NB: le location Elementor Pro (header, footer, single, archive,
+ * single-product, product-archive) sono registrate in inc/elementor.php,
+ * caricato a prescindere da WooCommerce.
  *
  * @package Nexus_Commerce
  */
@@ -16,37 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ================================================================
-// 1.  Elementor Pro Theme Locations
-// ================================================================
-
-/**
- * Registra tutte le location theme supportate da Elementor Pro.
- */
-function nxc_register_woocommerce_elementor_locations( $elementor_theme_manager ) {
-	if ( ! is_object( $elementor_theme_manager ) || ! method_exists( $elementor_theme_manager, 'register_all_core_locations' ) ) {
-		return;
-	}
-
-	$elementor_theme_manager->register_all_core_locations();
-
-	$elementor_theme_manager->register_location(
-		'single-product',
-		array(
-			'prettyName' => esc_html__( 'Single Product', 'nexus-commerce' ),
-		)
-	);
-
-	$elementor_theme_manager->register_location(
-		'product-archive',
-		array(
-			'prettyName' => esc_html__( 'Product Archive', 'nexus-commerce' ),
-		)
-	);
-}
-add_filter( 'elementor/theme/register_locations', 'nxc_register_woocommerce_elementor_locations' );
-
-// ================================================================
-// 2.  Full-Width Canvas — Rimuovi wrapper ridondanti
+// 1.  Full-Width Canvas — Rimuovi wrapper ridondanti
 // ================================================================
 
 /**
@@ -121,7 +94,7 @@ function nxc_elementor_woocommerce_fullwidth_styles() {
 add_action( 'wp_head', 'nxc_elementor_woocommerce_fullwidth_styles', 15 );
 
 // ================================================================
-// 3.  AJAX Endpoint — Aggiornamento badge contatore carrello
+// 2.  AJAX Endpoint — Aggiornamento badge contatore carrello
 // ================================================================
 
 /**
@@ -150,7 +123,7 @@ function nxc_ajax_update_cart_count() {
 
 	wp_send_json_success( array(
 		'count'   => $items_qty,
-		'total'   => wc_format_decimal( $total_amt, wc_get_price_decimal_places() ),
+		'total'   => wc_format_decimal( $total_amt, wc_get_price_decimals() ),
 		'currency' => get_woocommerce_currency(),
 		'total_raw' => $total_amt,
 	) );
@@ -278,7 +251,7 @@ function nxc_resolve_request_variation( $product, $variations ) {
 }
 
 // ================================================================
-// 4.  REST API — /wp-json/nxc/v1/cart
+// 3.  REST API — /wp-json/nxc/v1/cart
 // ================================================================
 
 /**
@@ -337,7 +310,7 @@ function nxc_handle_cart_rest( $request ) {
 
 	return new WP_REST_Response( array(
 		'count'    => absint( $cart->get_cart_contents_count() ),
-		'total'    => wc_format_decimal( $cart->get_subtotal(), wc_get_price_decimal_places() ),
+		'total'    => wc_format_decimal( $cart->get_subtotal(), wc_get_price_decimals() ),
 		'currency' => get_woocommerce_currency(),
 	), 200 );
 }
@@ -402,7 +375,7 @@ function nxc_handle_cart_add_rest( $request ) {
 		'cart_url'      => esc_url( wc_get_cart_url() ),
 		'checkout_url'  => esc_url( wc_get_checkout_url() ),
 		'cart_count'    => $item_count,
-		'cart_total'    => wc_format_decimal( $cart->get_subtotal(), wc_get_price_decimal_places() ),
+		'cart_total'    => wc_format_decimal( $cart->get_subtotal(), wc_get_price_decimals() ),
 	);
 
 	return new WP_REST_Response( array(
@@ -414,7 +387,7 @@ function nxc_handle_cart_add_rest( $request ) {
 }
 
 // ================================================================
-// 5.  Shortcode — [nxc_free_shipping_bar]
+// 4.  Shortcode — [nxc_free_shipping_bar]
 // ================================================================
 
 /**
@@ -445,7 +418,7 @@ function nxc_shortcode_free_shipping_bar( $atts ) {
 	$progress  = min( 100, ( $subtotal / $threshold ) * 100 );
 	$remaining = max( 0, $threshold - $subtotal );
 	$is_free   = $subtotal >= $threshold;
-	$price_dp  = wc_get_price_decimal_places();
+	$price_dp  = wc_get_price_decimals();
 
 	$remaining_formatted = wc_price( $remaining );
 
@@ -496,7 +469,7 @@ function nxc_shortcode_free_shipping_bar( $atts ) {
 add_shortcode( 'nxc_free_shipping_bar', 'nxc_shortcode_free_shipping_bar' );
 
 // ================================================================
-// 6.  Frontend Assets — CSS + JS + Inline JS per badge + free shipping
+// 5.  Frontend Assets — CSS + JS + Inline JS per badge + free shipping
 // ================================================================
 
 /**
@@ -544,7 +517,7 @@ function nxc_enqueue_woocommerce_ux_assets() {
 add_action( 'wp_enqueue_scripts', 'nxc_enqueue_woocommerce_ux_assets', 15 );
 
 // ================================================================
-// 7.  AJAX: Aggiungi al Carrello con feedback (compatibilità frontend)
+// 6.  AJAX: Aggiungi al Carrello con feedback (compatibilità frontend)
 // ================================================================
 
 /**
@@ -621,7 +594,7 @@ function nxc_ajax_add_to_cart_feedback() {
 
 	wp_send_json_success( array(
 		'cart_count' => $item_count,
-		'cart_total' => wc_format_decimal( $cart->get_subtotal(), wc_get_price_decimal_places() ),
+		'cart_total' => wc_format_decimal( $cart->get_subtotal(), wc_get_price_decimals() ),
 		'currency'   => get_woocommerce_currency(),
 		'product'    => array(
 			'product_id'   => $product->get_id(),
@@ -647,7 +620,7 @@ function nxc_get_add_cart_nonce(): string {
 }
 
 // ================================================================
-// 8.  Inline JS — Iniezione nonce + config nel footer per badge
+// 7.  Inline JS — Iniezione nonce + config nel footer per badge
 // ================================================================
 
 /**
@@ -678,7 +651,7 @@ function nxc_inject_cart_inline_js() {
 add_action( 'wp_footer', 'nxc_inject_cart_inline_js', 15 );
 
 // ================================================================
-// 9.  Cart Badge Micro-interaction (Vanilla JS ES6+ inline)
+// 8.  Cart Badge Micro-interaction (Vanilla JS ES6+ inline)
 // ================================================================
 
 /**
@@ -761,7 +734,7 @@ function nxc_inject_cart_badge_inline() {
 add_action( 'wp_footer', 'nxc_inject_cart_badge_inline', 16 );
 
 // ================================================================
-// 10.  Free Shipping Bar Inline JS (progressione dinamica)
+// 9.  Free Shipping Bar Inline JS (progressione dinamica)
 // ================================================================
 
 /**
