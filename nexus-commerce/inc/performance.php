@@ -295,6 +295,14 @@ add_action( 'wp_head', 'nxc_output_preconnect_tags', 1 );
  */
 function nxc_defer_non_critical_scripts( $tag, $handle, $src ) {
 
+    // MAI rinviare gli script di wp-admin: il filter gira anche in admin e
+    // aggiungere "defer" agli script dell'editor (jQuery, Gutenberg, TinyMCE)
+    // ne impedisce il boot — gli script inline di admin verrebbero eseguiti
+    // prima degli esterni rinviati → editor bianco/rotto.
+    if ( is_admin() ) {
+        return $tag;
+    }
+
     // Never defer the CMP (Module 1) script - must be synchronous.
     $critical_handles = array(
         'nxc-cmp-consent',
