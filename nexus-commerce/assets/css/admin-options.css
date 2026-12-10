@@ -1,0 +1,293 @@
+/* ============================================================
+   Nexus Commerce — Admin Options Panel Styles (v2 — Clean Native)
+   Loaded inclusively on all Nexus Commerce admin pages
+   WCAG 2.1 AA · Zero card frames · Native WP background
+   ============================================================ */
+
+/* ---- Design Tokens ----
+   KEEP IN SYNC con il blocco :root di style.css (root del tema):
+   style.css è caricata solo in frontend, qui serve perché le pagine
+   admin non la vedono. Stessi nomi, stessi valori. */
+:root {
+    /* Brand */
+    --nxc-brand: #005a9c;
+    --nxc-brand-dark: #003d6b;
+
+    /* Testo */
+    --nxc-text: #1d2327;
+    --nxc-text-secondary: #50575e;
+    --nxc-text-muted: #646970;
+
+    /* Bordi e superfici */
+    --nxc-border: #dcdcde;
+    --nxc-border-dark: #c3c4c7;
+    --nxc-bg-light: #f0f0f1;
+
+    /* Semantici (admin / feedback) */
+    --nxc-info: #2271b1;
+    --nxc-info-dark: #135e96;
+    --nxc-success: #46b450;
+    --nxc-success-bg: #edfaef;
+    --nxc-warning: #ca8a04;
+    --nxc-error: #dc2626;
+
+    /* Forma */
+    --nxc-radius: 4px;
+
+    /* Tipografia */
+    --nxc-font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+/* ---- Wrap & Tabs (all Nexus Commerce admin pages) ---- */
+.wrap.nxc-admin-page,
+.wrap.nxc-admin-wrap {
+    width: auto;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+/* Unified header: h1 + subtitle */
+.wrap.nxc-admin-page h1 + .nxc-page-subtitle,
+.wrap.nxc-admin-wrap h1 + .nxc-page-subtitle {
+    margin: -8px 0 24px 0;
+    font-size: 14px;
+    color: var(--nxc-text-secondary);
+    line-height: 1.5;
+    font-weight: 400;
+}
+
+/* Newsletter subpage (no tabs) */
+.wrap.nxc-admin-wrap.nxc-newsletter-wrap h1 {
+    margin: 0 0 4px;
+}
+
+/* Subtitle on all 4 pages */
+.nxc-page-subtitle {
+    margin: 0 0 24px 0;
+    font-size: 14px;
+    color: var(--nxc-text-secondary);
+    line-height: 1.5;
+    font-weight: 400;
+}
+
+/* Section description (below h2) */
+.nxc-section-desc {
+    margin: 0 0 20px 0;
+    font-size: 13px;
+    color: var(--nxc-text-secondary);
+    line-height: 1.6;
+}
+
+/* Tab navigation — modern pill bar, single-row flex */
+.nxc-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 12px 0 24px;
+    padding: 6px;
+    border: 1px solid var(--nxc-border);
+    border-radius: 8px;
+    background: #fff;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.nxc-tabs .nxc-tab {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 18px;
+    text-decoration: none;
+    color: var(--nxc-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    border-radius: 6px;
+    background: transparent;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    flex-shrink: 0;
+}
+
+.nxc-tabs .nxc-tab:hover {
+    background: var(--nxc-bg-light);
+    color: #1e1e1e;
+}
+
+.nxc-tabs .nxc-tab.nxc-tab-active,
+.nxc-tabs .nxc-tab[aria-selected="true"] {
+    background: var(--nxc-info);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(34, 113, 177, 0.18);
+}
+
+/* ---- Settings sections: no white boxes, native WP background ---- */
+/* Forms and sections sit directly on the WP native background.
+   Sections are separated by thin bottom borders instead of white cards. */
+.wrap.nxc-admin-wrap form[method="post"] {
+    margin-bottom: 0;
+}
+
+.wrap.nxc-admin-wrap form[method="post"] table.form-table {
+    margin-top: 0;
+    margin-bottom: 24px;
+}
+
+/* Section separator — each h2 gets a bottom border */
+.wrap.nxc-admin-wrap h2 {
+    margin: 32px 0 12px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--nxc-text);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--nxc-border);
+}
+
+.wrap.nxc-admin-wrap h2:first-of-type {
+    margin-top: 24px;
+}
+
+/* Row dividers inside form-table */
+.wrap.nxc-admin-wrap tr {
+    border-bottom: 1px solid var(--nxc-bg-light);
+}
+
+.wrap.nxc-admin-wrap tr:last-child {
+    border-bottom: none;
+}
+
+/* Field labels and descriptions */
+.wrap.nxc-admin-wrap label {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--nxc-text-secondary);
+}
+
+.wrap.nxc-admin-wrap .description {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--nxc-text-muted);
+    line-height: 1.5;
+    max-width: 480px;
+}
+
+.wrap.nxc-admin-wrap .description em {
+    font-style: normal;
+}
+
+.wrap.nxc-admin-wrap em {
+    font-style: italic;
+    color: var(--nxc-text-muted);
+}
+
+/* Input width constraints */
+.wrap.nxc-admin-wrap input.regular-text {
+    max-width: 480px;
+}
+
+.wrap.nxc-admin-wrap textarea.large-text {
+    max-width: 640px;
+}
+
+/* ---- Info / Status boxes ---- */
+.nxc-info-box {
+    background: #f0f6fc;
+    border-left: 4px solid var(--nxc-info);
+    padding: 12px 16px;
+    margin-top: 12px;
+    border-radius: 4px;
+}
+
+.nxc-info-box p {
+    margin: 2px 0;
+}
+
+/* ---- Security status items ---- */
+.nxc-security-item {
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.nxc-security-item strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nxc-security-item .nxc-status-ok {
+    background: #f0fdf4;
+    border-left: 4px solid var(--nxc-success);
+}
+
+.nxc-security-item .nxc-status-ok::before {
+    content: '\2714';
+    color: var(--nxc-success);
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.nxc-security-item .nxc-status-warn {
+    background: #fefce8;
+    border-left: 4px solid var(--nxc-warning);
+}
+
+.nxc-security-item .nxc-status-warn::before {
+    content: '\26A0';
+    color: var(--nxc-warning);
+    font-weight: 700;
+    font-size: 16px;
+}
+
+/* ---- Configured badge (password field) ---- */
+.nxc-configured {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ---- Submit buttons: style to match WP ---- */
+.wrap.nxc-admin-wrap .submit {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--nxc-border-dark);
+}
+
+/* ---- Status Badges (pill) ---- */
+.nxc-status-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 12px;
+    text-transform: capitalize;
+    letter-spacing: 0.02em;
+}
+
+.nxc-status-active {
+    background: var(--nxc-success-bg);
+    color: #00a32a;
+}
+
+.nxc-status-inactive {
+    background: var(--nxc-bg-light);
+    color: var(--nxc-text-secondary);
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 782px) {
+    .nxc-tabs {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .nxc-tabs .nxc-tab {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+
+    .wrap.nxc-admin-wrap form[method="post"] {
+        padding: 16px;
+    }
+}

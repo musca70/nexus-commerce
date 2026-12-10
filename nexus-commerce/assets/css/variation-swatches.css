@@ -1,0 +1,283 @@
+/* =========================================================================
+   Nexus Commerce — Variation Swatches Stylesheet
+   WCAG 2.1 AA Accessible — CSS Custom Properties
+   Prefisso CSS: .nxc-swatch- / .nxc-swatches
+   Zero dipendenze
+   ========================================================================= */
+
+/* ── CSS Custom Properties (Design Tokens) ── */
+:root {
+    /* Dimensioni swatch */
+    --nxc-swatch-size: 36px;
+    --nxc-swatch-border: 2px;
+    --nxc-swatch-radius: 50%;
+
+    /* Stati swatch — default (non selezionato) */
+    --nxc-swatch-border-default: #c4c4c4;
+    --nxc-swatch-bg-default: transparent;
+
+    /* Stati swatch — attivo / selezionato */
+    --nxc-swatch-border-active: var(--nxc-cart-color-bg, #005a9c);
+    --nxc-swatch-bg-active: transparent;
+
+    /* Stati swatch — out of stock */
+    --nxc-swatch-oo-opacity: 0.55;
+    --nxc-swatch-oo-color: #666666;
+    --nxc-swatch-oo-line-thickness: 2px;
+
+    /* Focus ring WCAG AA (3px minimo per forme) */
+    --nxc-swatch-focus-color: var(--nxc-focus-color, var(--nxc-cart-color-bg, #005a9c));
+    --nxc-swatch-focus-width: 3px;
+
+    /* Etichette / Badge */
+    --nxc-swatch-label-color: #ffffff;
+    --nxc-swatch-label-bg: rgba(0, 0, 0, 0.45);
+    --nxc-swatch-label-font-size: 11px;
+    --nxc-swatch-label-padding-x: 5px;
+    --nxc-swatch-label-padding-y: 2px;
+
+    /* Transizioni */
+    --nxc-swatch-transition: var(--nxc-transition-fast, 0.15s ease);
+
+    /* Container */
+    --nxc-swatch-gap: 8px;
+}
+
+/* ── Container Swatches ── */
+
+.nxc-swatches {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nxc-swatch-gap);
+    align-items: center;
+    align-items: flex-start;
+    margin: 8px 0 16px 0;
+    padding: 0;
+}
+
+/* ── Swatch Button — Base ── */
+
+.nxc-swatch-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--nxc-swatch-size);
+    height: var(--nxc-swatch-size);
+    min-width: var(--nxc-swatch-size);
+    min-height: var(--nxc-swatch-size);
+    padding: 0;
+    margin: 0;
+    border: var(--nxc-swatch-border) solid var(--nxc-swatch-border-default);
+    border-radius: var(--nxc-swatch-radius);
+    background-color: var(--nxc-swatch-bg-default);
+    cursor: pointer;
+    font-size: 0;
+    line-height: 1;
+    text-indent: -9999px;
+    text-overflow: initial;
+    white-space: nowrap;
+    overflow: visible;
+    transition:
+        border-color var(--nxc-swatch-transition),
+        box-shadow var(--nxc-swatch-transition),
+        opacity var(--nxc-swatch-transition);
+    vertical-align: top;
+}
+
+.nxc-swatch-btn:focus-visible {
+    outline: var(--nxc-swatch-focus-width) solid var(--nxc-swatch-focus-color);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 calc(var(--nxc-swatch-focus-width) + 1px) transparent;
+}
+
+/* ── Colore — monocolore ── */
+
+.nxc-swatch-btn .nxc-swatch-color {
+    display: block;
+    width: calc(var(--nxc-swatch-size) - calc(var(--nxc-swatch-border) * 2));
+    height: calc(var(--nxc-swatch-size) - calc(var(--nxc-swatch-border) * 2));
+    border-radius: var(--nxc-swatch-radius);
+    pointer-events: none;
+}
+
+/* ── Colore — bicolore (split gradient) ── */
+
+.nxc-swatch-btn .nxc-swatch-color[style*="linear-gradient"] {
+    background: linear-gradient(135deg, var(--nxc-swatch-color, #ccc) 50%, var(--nxc-swatch-color2, #999) 50%) !important;
+    background-color: transparent !important;
+}
+
+/* ── Swatch selezionato ── */
+
+.nxc-swatch-btn.nxc-swatch-btn-selected {
+    border-color: var(--nxc-swatch-border-active);
+    box-shadow: 0 0 0 1px var(--nxc-swatch-border-active);
+}
+
+/* ── Badge / Etichetta testuale ── */
+
+.nxc-swatch-btn .nxc-swatch-label-text {
+    position: relative;
+    display: block;
+    font-size: var(--nxc-swatch-label-font-size);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--nxc-swatch-label-color);
+    background-color: var(--nxc-swatch-label-bg);
+    padding: var(--nxc-swatch-label-padding-y) var(--nxc-swatch-label-padding-x);
+    border-radius: 3px;
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: calc(var(--nxc-swatch-size) - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Miniatura immagine ── */
+
+.nxc-swatch-btn img.nxc-swatch-image {
+    display: block;
+    width: calc(var(--nxc-swatch-size) - calc(var(--nxc-swatch-border) * 2));
+    height: calc(var(--nxc-swatch-size) - calc(var(--nxc-swatch-border) * 2));
+    border-radius: var(--nxc-swatch-radius);
+    object-fit: cover;
+    pointer-events: none;
+}
+
+/* ── Stato Out of Stock ── */
+
+.nxc-swatch-btn.is-out-of-stock {
+    opacity: var(--nxc-swatch-oo-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Linea diagonale tramite pseudo-elemento */
+.nxc-swatch-btn.is-out-of-stock::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--nxc-swatch-radius);
+    background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 3px,
+        var(--nxc-swatch-oo-color, #666) 3px,
+        var(--nxc-swatch-oo-color, #666) calc(3px + var(--nxc-swatch-oo-line-thickness))
+    );
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Focus ring WCAG AA su out-of-stock (visibile solo da tastiera) */
+.nxc-swatch-btn.is-out-of-stock:focus-visible {
+    outline: var(--nxc-swatch-focus-width) solid var(--nxc-swatch-focus-color);
+    outline-offset: 2px;
+    opacity: var(--nxc-swatch-oo-opacity);
+}
+
+/* ── Varianti tipo swatch ── */
+
+/* Colore (predefinito) */
+.nxc-swatch-btn.nxc-swatch-color .nxc-swatch-color {
+    background-color: #cccccc;
+}
+
+/* Immagine */
+.nxc-swatch-btn.nxc-swatch-image {
+    border-radius: var(--nxc-swatch-radius);
+    overflow: hidden;
+}
+
+/* Etichetta (rettangolare) */
+.nxc-swatch-btn.nxc-swatch-label {
+    border-radius: var(--nxc-radius, 6px);
+}
+
+.nxc-swatch-btn.nxc-swatch-label .nxc-swatch-label-text {
+    font-size: 12px;
+    padding: 4px 8px;
+}
+
+/* ── Accessibilità ── */
+
+/* Screen-reader only */
+.nxc-swatch-btn:not(:focus):not(.nxc-swatch-btn-selected) {
+    clip: auto;
+    width: var(--nxc-swatch-size);
+    height: var(--nxc-swatch-size);
+    overflow: visible;
+    text-indent: 0;
+}
+
+/* Riduzione movimento */
+@media (prefers-reduced-motion: reduce) {
+    .nxc-swatch-btn {
+        transition: none;
+    }
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 480px) {
+    :root {
+        --nxc-swatch-size: 30px;
+        --nxc-swatch-gap: 6px;
+    }
+
+    .nxc-swatch-btn.nxc-swatch-label .nxc-swatch-label-text {
+        font-size: 10px;
+        padding: 3px 6px;
+    }
+}
+
+/* ── High Contrast Mode (WCAG 2.1 AA) ── */
+
+@media (forced-colors: active) {
+    .nxc-swatch-btn {
+        border: 2px solid ButtonText;
+    }
+
+    .nxc-swatch-btn.nxc-swatch-btn-selected {
+        border-color: Highlight;
+        background-color: Highlight;
+    }
+
+    .nxc-swatch-btn.is-out-of-stock::after {
+        background: repeating-linear-gradient(
+            -45deg,
+            transparent,
+            transparent 3px,
+            ButtonText 3px,
+            ButtonText 5px
+        );
+    }
+}
+
+/* ── Select WooCommerce originale (nascosto ma funzionante) ── */
+
+/*
+ * Il <select> di WooCommerce viene conservato nel DOM (dentro il container
+ * .nxc-swatches) perché il JS del variation form di WooCommerce continua a
+ * leggervelo e a gestirne le option (attached/enabled/disabled). Viene solo
+ * oscurato visivamente: i bottoni swatch sono il controllo accessibile.
+ */
+
+select.nxc-hidden-select {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}

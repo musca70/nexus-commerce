@@ -1,0 +1,368 @@
+/* ================================================
+   Nexus Commerce — WooCommerce UX Stylesheet
+   WCAG 2.1 AA Accessible — CSS Custom Properties
+   Prefisso CSS: .nxc-
+   Zero dipendenze
+   ================================================ */
+
+/* ── CSS Custom Properties (Design Tokens) ── */
+:root {
+	/* Colori badge carrello — brand centralizzato in style.css :root,
+	   i fallback preservano il valore anche se style.css non è caricata */
+	--nxc-cart-color-bg: var(--nxc-brand, #005a9c);
+	--nxc-cart-color-bg-hover: var(--nxc-brand-dark, #003d6b);
+	--nxc-cart-color-text: #ffffff;
+	--nxc-cart-color-error: #c0392b;
+	--nxc-cart-color-error-hover: #96281b;
+	--nxc-cart-color-success: #27ae60;
+	--nxc-cart-color-success-hover: #1e8449;
+
+	/* Colori barra spedizione */
+	--nxc-shipping-color-bg: #f0f0f0;
+	--nxc-shipping-color-fill: var(--nxc-cart-color-bg);
+	--nxc-shipping-color-fill-complete: var(--nxc-cart-color-success);
+	--nxc-shipping-color-text: var(--nxc-cart-color-text);
+	--nxc-shipping-color-text-dark: #1a1a1a;
+
+	/* Animazioni */
+	--nxc-transition-fast: 0.15s ease;
+	--nxc-transition-normal: 0.2s ease;
+	--nxc-transition-slow: 0.3s ease;
+	--nxc-radius: 6px;
+	--nxc-radius-sm: 4px;
+	--nxc-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
+	--nxc-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+	/* Accessibilità */
+	--nxc-focus-color: var(--nxc-cart-color-bg);
+	--nxc-min-touch: 44px;
+}
+
+/* ── Badge Contenuto Carrello ── */
+
+/* Contenitore del link al carrello */
+.nxc-cart-link,
+.nxc-cart-link a,
+a.cart-contents {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	text-decoration: none;
+	color: inherit;
+	transition: color var(--nxc-transition-fast);
+}
+
+a.cart-contents:hover,
+a.cart-contents:focus {
+	color: var(--nxc-cart-color-bg);
+}
+
+/* Badge numerico */
+[data-nxc-cart-count] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 6px;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+	color: var(--nxc-cart-color-text);
+	background-color: var(--nxc-cart-color-bg);
+	border-radius: 10px;
+	transition: transform var(--nxc-transition-fast), opacity var(--nxc-transition-fast);
+	transform: scale(1);
+}
+
+/* Badge vuoto (nascosto visivamente ma accessibile) */
+[data-nxc-cart-count].nxc-badge--empty {
+	visibility: hidden;
+	opacity: 0;
+	width: 0;
+	height: 0;
+	padding: 0;
+	overflow: hidden;
+	border: none;
+	background: transparent;
+}
+
+[data-nxc-cart-count][data-nxc-cart-count="0"]:not(.nxc-badge--empty) {
+	visibility: visible;
+	opacity: 1;
+}
+
+/* Animazione bounce al cambiamento del conteggio */
+@keyframes nxc-badge-bounce {
+	0% { transform: scale(1); }
+	25% { transform: scale(1.35); }
+	50% { transform: scale(0.9); }
+	75% { transform: scale(1.1); }
+	100% { transform: scale(1); }
+}
+
+.nxc-badge-bounce {
+	animation: nxc-badge-bounce 0.6s ease;
+}
+
+/* ── Pulsante Aggiungi al Carrello — Stati ── */
+
+/* Bottone loading */
+.nxc-btn--loading {
+	opacity: 0.7;
+	cursor: not-allowed;
+	pointer-events: none;
+	transition: opacity var(--nxc-transition-fast);
+}
+
+/* Bottone successo */
+.nxc-btn--success {
+	background-color: var(--nxc-cart-color-success) !important;
+	border-color: var(--nxc-cart-color-success) !important;
+	animation: nxc-btn-pulse 0.5s ease;
+	transition: background-color var(--nxc-transition-fast), border-color var(--nxc-transition-fast);
+}
+
+/* Bottone errore */
+.nxc-btn--error {
+	background-color: var(--nxc-cart-color-error) !important;
+	border-color: var(--nxc-cart-color-error) !important;
+	animation: nxc-btn-shake 0.4s ease;
+	transition: background-color var(--nxc-transition-fast), border-color var(--nxc-transition-fast);
+}
+
+/* Animazione pulse (successo) */
+@keyframes nxc-btn-pulse {
+	0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.5); }
+	50% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(39, 174, 96, 0); }
+	100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(39, 174, 96, 0); }
+}
+
+/* Animazione shake (errore) */
+@keyframes nxc-btn-shake {
+	0%, 100% { transform: translateX(0); }
+	20% { transform: translateX(-4px); }
+	40% { transform: translateX(4px); }
+	60% { transform: translateX(-2px); }
+	80% { transform: translateX(2px); }
+}
+
+/* Icona loading (spinner) */
+.nxc-icon-spin {
+	animation: nxc-icon-spin-rotate 0.8s linear infinite;
+	display: inline-block;
+}
+
+@keyframes nxc-icon-spin-rotate {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
+}
+
+/* ── Focus visibile (WCAG 2.1 AA) ── */
+
+.nxc-cart-link:focus-visible,
+a.cart-contents:focus-visible,
+a.add_to_cart_button:focus-visible,
+a.single_add_to_cart_button:focus-visible,
+.nxc-add-to-cart-btn:focus-visible {
+	outline: 2px solid var(--nxc-focus-color);
+	outline-offset: 2px;
+	border-radius: var(--nxc-radius-sm);
+}
+
+/* ── Barra Spedizione Gratuita ── */
+
+/* Contenitore principale */
+.nxc-free-shipping-bar {
+	position: relative;
+	width: 100%;
+	max-width: 100%;
+	margin: 0 0 16px 0;
+	padding: 0;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	transition: opacity var(--nxc-transition-normal);
+}
+
+/* Track (sfondo barra) */
+.nxc-free-shipping-bar__track {
+	position: relative;
+	width: 100%;
+	height: 28px;
+	background-color: var(--nxc-shipping-color-bg);
+	border-radius: var(--nxc-radius);
+	overflow: hidden;
+	border: 1px solid #d0d0d0;
+}
+
+/* Fill (barra di progresso) */
+.nxc-free-shipping-bar__fill {
+	position: absolute;
+	top: 0;
+	left: 0;
+	bottom: 0;
+	width: var(--nxc-shipping-progress, 0%);
+	background-color: var(--nxc-shipping-color-fill);
+	transition: width var(--nxc-transition-slow), background-color var(--nxc-transition-normal);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: var(--nxc-min-touch);
+}
+
+/* Stato completo (spedizione gratuita raggiunta) */
+.nxc-free-shipping-bar__fill--complete {
+	background-color: var(--nxc-shipping-color-fill-complete);
+}
+
+/* Testo nella barra */
+.nxc-free-shipping-bar__text {
+	position: relative;
+	z-index: 1;
+	color: var(--nxc-shipping-color-text);
+	font-weight: 600;
+	font-size: 12px;
+	white-space: nowrap;
+	padding: 0 8px;
+	pointer-events: none;
+}
+
+/* Testo scuro quando la barra non è piena */
+.nxc-free-shipping-bar:not(.nxc-free-shipping-bar__fill--complete) .nxc-free-shipping-bar__text {
+	color: var(--nxc-shipping-color-text-dark);
+}
+
+/* Label secondaria (sotto la barra) */
+.nxc-free-shipping-bar__label {
+	display: block;
+	font-size: 11px;
+	font-weight: 400;
+	white-space: normal;
+	margin-top: 2px;
+}
+
+/* Messaggio stato (fuori dalla barra) */
+.nxc-free-shipping-bar__message {
+	margin-top: 8px;
+	font-size: 13px;
+	color: var(--nxc-shipping-color-text-dark);
+	text-align: center;
+}
+
+.nxc-free-shipping-bar__message--success {
+	color: var(--nxc-cart-color-success);
+	font-weight: 600;
+}
+
+/* ── Accessibilità Barra Spedizione ── */
+
+.nxc-free-shipping-bar:focus-visible {
+	outline: 2px solid var(--nxc-focus-color);
+	outline-offset: 2px;
+	border-radius: var(--nxc-radius);
+}
+
+/* ── Riduzione movimento (prefers-reduced-motion) ── */
+
+@media (prefers-reduced-motion: reduce) {
+	[data-nxc-cart-count].nxc-badge-bounce,
+	.nxc-btn--success,
+	.nxc-btn--error,
+	.nxc-icon-spin,
+	.nxc-free-shipping-bar__fill {
+		animation: none;
+		transition: none;
+	}
+}
+
+/* ── High Contrast Mode (WCAG 2.1 AA) ── */
+
+@media (forced-colors: active) {
+	[data-nxc-cart-count] {
+		border: 1px solid ButtonText;
+		background-color: Highlight;
+		color: HighlightText;
+	}
+
+	.nxc-free-shipping-bar__track {
+		border: 1px solid ButtonText;
+	}
+
+	.nxc-free-shipping-bar__fill {
+		background-color: Highlight;
+	}
+
+	.nxc-btn--success,
+	.nxc-btn--error {
+		border: 2px solid ButtonText;
+	}
+}
+
+/* ── Responsive Design ── */
+
+@media (max-width: 768px) {
+	[data-nxc-cart-count] {
+		min-width: 18px;
+		height: 18px;
+		font-size: 10px;
+		padding: 0 5px;
+	}
+
+	.nxc-free-shipping-bar__track {
+		height: 24px;
+	}
+
+	.nxc-free-shipping-bar__text {
+		font-size: 11px;
+	}
+}
+
+@media (max-width: 480px) {
+	[data-nxc-cart-count] {
+		min-width: 16px;
+		height: 16px;
+		font-size: 9px;
+		padding: 0 4px;
+	}
+
+	.nxc-free-shipping-bar__text {
+		font-size: 10px;
+	}
+
+	.nxc-free-shipping-bar__label {
+		font-size: 10px;
+	}
+}
+
+/* ── Elementor Widget Overrides ── */
+
+/* Garantisce che i widget Elementor WooCommerce ereditino i nostri stili */
+.elementor-widget-woocommerce .add_to_cart_button,
+.elementor-widget-woocommerce .single_add_to_cart_button {
+	min-height: var(--nxc-min-touch);
+	min-width: var(--nxc-min-touch);
+	cursor: pointer;
+	font-family: inherit;
+	font-size: inherit;
+	line-height: inherit;
+	border: 2px solid transparent;
+	border-radius: var(--nxc-radius);
+	transition: background-color var(--nxc-transition-fast), color var(--nxc-transition-fast), border-color var(--nxc-transition-fast), box-shadow var(--nxc-transition-fast);
+}
+
+.elementor-widget-woocommerce .add_to_cart_button:hover,
+.elementor-widget-woocommerce .add_to_cart_button:focus,
+.elementor-widget-woocommerce .single_add_to_cart_button:hover,
+.elementor-widget-woocommerce .single_add_to_cart_button:focus {
+	box-shadow: var(--nxc-shadow-sm);
+}
+
+/* Cart widget — badge count */
+.elementor-widget-wc-cart-dropdown [data-nxc-cart-count],
+.elementor-widget-woocommerce-cart .cart-contents [data-nxc-cart-count] {
+	font-size: 10px;
+	min-width: 18px;
+	height: 18px;
+}

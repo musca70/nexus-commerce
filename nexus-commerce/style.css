@@ -1,0 +1,71 @@
+/*
+Theme Name: Nexus Commerce
+Description: A lightweight, performance-focused theme for WooCommerce and Elementor Pro with consent-aware tracking, store analytics, and abandoned-cart recovery.
+Author: Nexus Commerce
+Requires at least: 6.0
+Requires PHP: 7.4
+Version: 1.1.0
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Tags: WooCommerce, Elementor, e-commerce
+Text Domain: nexus-commerce
+*/
+
+/* ============================================================
+   Design Tokens
+   Blocco duplicato (volutamente) in assets/css/admin-options.css:
+   style.css è caricata solo in frontend, le pagine admin non la
+   vedono. Se modifichi i token qui, aggiorna anche admin-options.css.
+   ============================================================ */
+:root {
+    /* Brand */
+    --nxc-brand: #005a9c;
+    --nxc-brand-dark: #003d6b;
+
+    /* Testo */
+    --nxc-text: #1d2327;
+    --nxc-text-secondary: #50575e;
+    --nxc-text-muted: #646970;
+
+    /* Bordi e superfici */
+    --nxc-border: #dcdcde;
+    --nxc-border-dark: #c3c4c7;
+    --nxc-bg-light: #f0f0f1;
+
+    /* Semantici (admin / feedback) */
+    --nxc-info: #2271b1;
+    --nxc-info-dark: #135e96;
+    --nxc-success: #46b450;
+    --nxc-success-bg: #edfaef;
+    --nxc-warning: #ca8a04;
+    --nxc-error: #dc2626;
+
+    /* Forma */
+    --nxc-radius: 4px;
+
+    /* Tipografia: system font stack, nessuna richiesta di rete.
+       (Rimuovere il vecchio @font-face 'Nexa': il file non esisteva
+       e ogni pagina generava una richiesta 404.) */
+    --nxc-font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+body {
+    font-family: var(--nxc-font-stack);
+    margin: 0;
+    padding: 0;
+}
+
+.skip-link {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: #000;
+    color: #fff;
+    height: 40px;
+    padding: 5px 10px;
+    z-index: 1000;
+}
+
+.skip-link:focus {
+    top: 0;
+}

@@ -1,0 +1,496 @@
+/* ============================================================
+   Nexus Commerce — Store Analytics Dashboard Styles
+   Loaded exclusively on toplevel_page_nxc-store-analytics
+   WCAG 2.1 AA contrast · Zero external dependencies
+   ============================================================ */
+
+/* ---- CSS Custom Properties (Design Tokens) ---- */
+:root,
+.nxc-analytics-page {
+    --nxc-bg: #fff;
+    --nxc-surface: #f6f7f8;
+    --nxc-border: #c3c4c7;
+    --nxc-text: #1d2327;
+    --nxc-text-secondary: #50575e;
+    --nxc-link: #2271b1;
+    --nxc-link-hover: #135e96;
+    --nxc-primary: #2271b1;
+    --nxc-primary-hover: #135e96;
+    --nxc-success: #46b450;
+    --nxc-success-bg: #ecfdf5;
+    --nxc-warning: #b45309;
+    --nxc-warning-bg: #fffbeb;
+    --nxc-danger: #dc2626;
+    --nxc-danger-bg: #fef2f2;
+    --nxc-chart-bar: #2271b1;
+    --nxc-chart-bar-hover: #135e96;
+    --nxc-chart-bar-zero: #c3c4c7;
+    --nxc-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    --nxc-font-size: 14px;
+    --nxc-spacing-xs: 4px;
+    --nxc-spacing-sm: 8px;
+    --nxc-spacing-md: 16px;
+    --nxc-spacing-lg: 24px;
+    --nxc-spacing-xl: 32px;
+    --nxc-radius: 4px;
+    --nxc-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --nxc-focus-ring: 0 0 0 2px #fff, 0 0 0 4px #2271b1;
+}
+
+/* ---- Wrap & Page Title ---- */
+.wrap.nxc-admin-wrap.nxc-analytics-page {
+    width: auto;
+    max-width: none;
+    box-sizing: border-box;
+    font-family: var(--nxc-font-family);
+    font-size: var(--nxc-font-size);
+    color: var(--nxc-text);
+    line-height: 1.5;
+}
+
+.wrap.nxc-analytics-page h1 {
+    margin: 0 0 var(--nxc-spacing-lg) 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--nxc-text);
+}
+
+.wrap.nxc-analytics-page h2 {
+    margin: var(--nxc-spacing-xl) 0 var(--nxc-spacing-md) 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--nxc-text);
+    padding-bottom: var(--nxc-spacing-sm);
+    border-bottom: 1px solid var(--nxc-border);
+}
+
+.wrap.nxc-analytics-page h2:first-of-type {
+    margin-top: var(--nxc-spacing-lg);
+}
+
+/* ---- Notice boxes (error / success) ---- */
+#nxc-analytics-error,
+#nxc-analytics-success {
+    margin: var(--nxc-spacing-md) 0;
+}
+
+/* ---- Toolbar (Period Filter + Actions) ---- */
+.nxc-analytics-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nxc-spacing-md);
+    padding: var(--nxc-spacing-md) 0;
+    margin-bottom: var(--nxc-spacing-md);
+}
+
+.nxc-period-filter {
+    display: flex;
+    align-items: center;
+    gap: var(--nxc-spacing-sm);
+    flex-wrap: wrap;
+}
+
+.nxc-period-filter label {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--nxc-text);
+    white-space: nowrap;
+}
+
+.nxc-period-filter select {
+    height: 30px;
+    padding: 2px 8px;
+    font-size: 14px;
+    border: 1px solid var(--nxc-border);
+    border-radius: var(--nxc-radius);
+    background: #fff;
+    color: var(--nxc-text);
+    cursor: pointer;
+}
+
+.nxc-period-filter select:focus {
+    outline: none;
+    box-shadow: var(--nxc-focus-ring);
+}
+
+.nxc-analytics-actions {
+    display: flex;
+    gap: var(--nxc-spacing-sm);
+    margin-left: auto;
+}
+
+.nxc-analytics-actions .button {
+    white-space: nowrap;
+}
+
+/* ---- KPI Grid (responsive) ---- */
+.nxc-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--nxc-spacing-md);
+    margin: var(--nxc-spacing-md) 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.nxc-kpi-card {
+    background: var(--nxc-bg);
+    border: 1px solid var(--nxc-border);
+    border-radius: var(--nxc-radius);
+    padding: var(--nxc-spacing-md);
+    box-shadow: var(--nxc-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: var(--nxc-spacing-xs);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.nxc-kpi-card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    border-color: var(--nxc-link);
+}
+
+.nxc-kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nxc-text-secondary);
+}
+
+.nxc-kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--nxc-text);
+    line-height: 1.2;
+}
+
+/* ---- Sections ---- */
+.nxc-section {
+    margin: var(--nxc-spacing-lg) 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* ---- Analytics Tables ---- */
+.nxc-analytics-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.nxc-analytics-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: var(--nxc-spacing-sm);
+    font-size: 13px;
+    min-width: 500px;
+}
+
+.nxc-analytics-table thead th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--nxc-text);
+    background: var(--nxc-surface);
+    padding: 8px 12px;
+    border: 1px solid var(--nxc-border);
+    white-space: nowrap;
+}
+
+.nxc-analytics-table tbody td {
+    padding: 8px 12px;
+    border: 1px solid var(--nxc-border);
+    color: var(--nxc-text);
+}
+
+.nxc-analytics-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+.nxc-analytics-table tbody tr:hover {
+    background: var(--nxc-surface);
+}
+
+.nxc-analytics-table tbody tr:focus-within {
+    background: #f0f6fc;
+}
+
+/* ---- Rate Badge (recovery rate) ---- */
+.nxc-rate-badge {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--nxc-surface);
+    color: var(--nxc-text);
+}
+
+/* ---- Status Badges ---- */
+.nxc-status-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 12px;
+    text-transform: capitalize;
+    letter-spacing: 0.02em;
+}
+
+.nxc-status-completed,
+.nxc-status-completed-custom {
+    background: var(--nxc-success-bg);
+    color: var(--nxc-success);
+}
+
+.nxc-status-processing,
+.nxc-status-processing-custom {
+    background: var(--nxc-warning-bg);
+    color: var(--nxc-warning);
+}
+
+.nxc-status-pending,
+.nxc-status-on-hold {
+    background: var(--nxc-warning-bg);
+    color: #a16207;
+}
+
+.nxc-status-cancelled {
+    background: var(--nxc-danger-bg);
+    color: var(--nxc-danger);
+}
+
+.nxc-status-refunded {
+    background: #f5f5f5;
+    color: #646970;
+}
+
+.nxc-status-abandoned {
+    background: var(--nxc-danger-bg);
+    color: var(--nxc-danger);
+}
+
+.nxc-status-recovered {
+    background: var(--nxc-success-bg);
+    color: var(--nxc-success);
+}
+
+/* ---- CSS-Only Bar Chart ---- */
+.nxc-bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--nxc-spacing-xs);
+    height: 240px;
+    padding: var(--nxc-spacing-md) 0 var(--nxc-spacing-sm) 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-bottom: 1px solid var(--nxc-border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--nxc-border) transparent;
+    max-width: 100%;
+    box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
+}
+
+.nxc-bar-chart::-webkit-scrollbar {
+    height: 6px;
+}
+
+.nxc-bar-chart::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.nxc-bar-chart::-webkit-scrollbar-thumb {
+    background: var(--nxc-border);
+    border-radius: 3px;
+}
+
+.nxc-bar-chart__entry {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 0 0;
+    min-width: 16px;
+    max-width: 40px;
+    height: 100%;
+    position: relative;
+}
+
+.nxc-bar-chart__bar-wrapper {
+    flex: 1 1 0;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-height: 0;
+    position: relative;
+}
+
+.nxc-bar-chart__bar {
+    width: 100%;
+    max-width: 28px;
+    min-height: 0;
+    background: var(--nxc-chart-bar);
+    border-radius: 3px 3px 0 0;
+    transition: background 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+    cursor: default;
+    position: relative;
+    transform-origin: bottom center;
+}
+
+.nxc-bar-chart__bar:hover,
+.nxc-bar-chart__bar:focus {
+    background: var(--nxc-chart-bar-hover);
+    transform: scaleX(1.08);
+}
+
+.nxc-bar-chart__bar:focus {
+    outline: none;
+    box-shadow: var(--nxc-focus-ring);
+    border-radius: 3px;
+}
+
+.nxc-bar-chart__bar--zero {
+    background: var(--nxc-chart-bar-zero);
+    min-height: 2px !important;
+}
+
+/* Bar label (revenue value shown on bar) */
+.nxc-bar-chart__bar-label {
+    display: block;
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--nxc-text);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.nxc-bar-chart__bar:hover .nxc-bar-chart__bar-label,
+.nxc-bar-chart__bar:focus .nxc-bar-chart__bar-label {
+    opacity: 1;
+}
+
+/* Tooltip via title (native browser tooltip) already handled by title attribute. */
+
+/* Date label below bars */
+.nxc-bar-chart__label {
+    font-size: 10px;
+    color: var(--nxc-text-secondary);
+    margin-top: var(--nxc-spacing-xs);
+    white-space: nowrap;
+    transform: rotate(-35deg);
+    transform-origin: top center;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    max-width: 40px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 1024px) {
+    .nxc-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 782px) {
+    .wrap.nxc-admin-wrap.nxc-analytics-page {
+        font-size: 13px;
+    }
+
+    .wrap.nxc-admin-wrap.nxc-analytics-page h1 {
+        font-size: 18px;
+    }
+
+    .wrap.nxc-admin-wrap.nxc-analytics-page h2 {
+        font-size: 16px;
+    }
+
+    .nxc-analytics-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .nxc-analytics-actions {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .nxc-analytics-actions .button {
+        flex: 1;
+    }
+
+    .nxc-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .nxc-kpi-value {
+        font-size: 18px;
+    }
+
+    /* Chart: allow horizontal scroll, labels visible */
+    .nxc-bar-chart {
+        height: 180px;
+    }
+
+    .nxc-bar-chart__label {
+        white-space: normal;
+        transform: none;
+        max-width: none;
+    }
+
+    .nxc-bar-chart__bar-label {
+        font-size: 9px;
+        top: -14px;
+    }
+
+    .nxc-analytics-table thead th,
+    .nxc-analytics-table tbody td {
+        padding: 6px 8px;
+    }
+}
+
+/* ---- High Contrast / Forced Colors (Windows) ---- */
+@media (forced-colors: active) {
+    .nxc-kpi-card {
+        border: 2px solid CanvasText;
+    }
+
+    .nxc-bar-chart__bar {
+        background: ButtonText;
+    }
+
+    .nxc-bar-chart__bar--zero {
+        background: GrayText;
+    }
+
+    .nxc-status-badge {
+        border: 1px solid CanvasText;
+    }
+
+    .nxc-rate-badge {
+        border: 1px solid CanvasText;
+    }
+}
+
+/* ---- Reduced Motion ---- */
+@media (prefers-reduced-motion: reduce) {
+    .nxc-kpi-card,
+    .nxc-bar-chart__bar,
+    .nxc-analytics-table tbody tr {
+        transition: none;
+    }
+
+    .nxc-bar-chart__bar:hover {
+        transform: none;
+    }
+}

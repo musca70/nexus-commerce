@@ -1,0 +1,488 @@
+/* ================================================
+   Nexus Commerce CMP — Cookie Consent Banner
+   WCAG 2.1 AA Accessible Stylesheet
+   Prefisso CSS: .nxc-cmp-
+   Zero dipendenze
+   ================================================ */
+
+/* ── CSS Custom Properties (Design Tokens) ── */
+:root {
+	--nxc-cmp-color-bg: #ffffff;
+	--nxc-cmp-color-bg-overlay: rgba(0, 0, 0, 0.6);
+	--nxc-cmp-color-text: #1a1a1a;
+	--nxc-cmp-color-text-muted: #555555;
+	--nxc-cmp-color-border: #d0d0d0;
+	--nxc-cmp-color-primary: #005a9c;
+	--nxc-cmp-color-primary-hover: #003d6b;
+	--nxc-cmp-color-secondary: #e0e0e0;
+	--nxc-cmp-color-secondary-hover: #c8c8c8;
+	--nxc-cmp-color-close: #888888;
+	--nxc-cmp-color-close-hover: #333333;
+	--nxc-cmp-color-accent: #0073aa;
+	--nxc-cmp-switch-size: 48px;
+	--nxc-cmp-switch-slider: 28px;
+	--nxc-cmp-radius: 8px;
+	--nxc-cmp-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+	--nxc-cmp-z-index: 999999;
+	--nxc-cmp-transition: 0.2s ease;
+}
+
+/* Dark theme overrides */
+.nxc-cmp-banner--dark {
+	--nxc-cmp-color-bg: #1a1a1a;
+	--nxc-cmp-color-text: #f0f0f0;
+	--nxc-cmp-color-text-muted: #aaaaaa;
+	--nxc-cmp-color-border: #444444;
+	--nxc-cmp-color-secondary: #333333;
+	--nxc-cmp-color-secondary-hover: #444444;
+	--nxc-cmp-color-close: #999999;
+	--nxc-cmp-color-close-hover: #eeeeee;
+}
+
+/* ── Screen reader only (accessibilità) ── */
+.nxc-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* ── Banner Container ── */
+.nxc-cmp-banner {
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	z-index: var(--nxc-cmp-z-index);
+	background-color: var(--nxc-cmp-color-bg);
+	color: var(--nxc-cmp-color-text);
+	border-top: 1px solid var(--nxc-cmp-color-border);
+	box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.15);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+	font-size: 14px;
+	line-height: 1.5;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(100%);
+	transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+}
+
+.nxc-cmp-banner[style*="display: block"] {
+	opacity: 1;
+	visibility: visible;
+	transform: translateY(0);
+}
+
+/* Posizione top */
+.nxc-cmp-banner--top {
+	bottom: auto;
+	top: 0;
+	border-top: none;
+	border-bottom: 1px solid var(--nxc-cmp-color-border);
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+	transform: translateY(-100%);
+}
+
+.nxc-cmp-banner--top[style*="display: block"] {
+	transform: translateY(0);
+}
+
+/* Posizione floating (pulsante flottante + panello) */
+.nxc-cmp-banner--floating {
+	bottom: 80px;
+	left: 16px;
+	right: 16px;
+	max-width: 480px;
+	max-height: 85vh;
+	overflow-y: auto;
+	border-radius: var(--nxc-cmp-radius);
+	box-shadow: var(--nxc-cmp-shadow);
+	transform: translateY(20px) scale(0.95);
+}
+
+.nxc-cmp-banner--floating[style*="display: block"] {
+	transform: translateY(0) scale(1);
+}
+
+/* ── Banner Content ── */
+.nxc-cmp-banner__content {
+	padding: 20px 24px;
+	max-width: 1200px;
+	margin: 0 auto;
+}
+
+/* Pulsante di chiusura */
+.nxc-cmp-close {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	background: transparent;
+	border: 1px solid var(--nxc-cmp-color-border);
+	color: var(--nxc-cmp-color-close);
+	cursor: pointer;
+	font-size: 18px;
+	line-height: 1;
+	padding: 4px 8px;
+	border-radius: 4px;
+	transition: background var(--nxc-cmp-transition), color var(--nxc-cmp-transition);
+}
+
+.nxc-cmp-close:hover,
+.nxc-cmp-close:focus {
+	background: var(--nxc-cmp-color-secondary);
+	color: var(--nxc-cmp-color-close-hover);
+	outline: 2px solid var(--nxc-cmp-color-primary);
+	outline-offset: 2px;
+}
+
+/* Title */
+.nxc-cmp-banner__title {
+	margin: 0 0 8px 0;
+	padding-right: 32px; /* spazio per il pulsante di chiusura */
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--nxc-cmp-color-text);
+}
+
+/* Description */
+.nxc-cmp-banner__description {
+	margin: 0 0 16px 0;
+	font-size: 13px;
+	color: var(--nxc-cmp-color-text-muted);
+	line-height: 1.5;
+}
+
+/* ── Categorie Granulari ── */
+.nxc-cmp-banner__categories {
+	border-top: 1px solid var(--nxc-cmp-color-border);
+	border-bottom: 1px solid var(--nxc-cmp-color-border);
+	padding: 16px 0;
+	margin-bottom: 16px;
+}
+
+.nxc-cmp-category {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 0;
+	gap: 12px;
+}
+
+.nxc-cmp-category + .nxc-cmp-category {
+	border-top: 1px solid var(--nxc-cmp-color-border);
+}
+
+.nxc-cmp-category--necessary .nxc-cmp-category__label {
+	font-weight: 600;
+}
+
+.nxc-cmp-category--necessary .nxc-cmp-category__desc {
+	font-style: italic;
+	color: var(--nxc-cmp-color-text-muted);
+}
+
+.nxc-cmp-category__info {
+	flex: 1;
+	min-width: 0; /* per il text-overflow */
+}
+
+.nxc-cmp-category__label {
+	display: block;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--nxc-cmp-color-text);
+}
+
+.nxc-cmp-category__desc {
+	display: block;
+	font-size: 12px;
+	color: var(--nxc-cmp-color-text-muted);
+	margin-top: 2px;
+}
+
+/* ── Switch (WCAG 2.1 AA — contrasto >= 4.5:1) ── */
+.nxc-cmp-switch {
+	position: relative;
+	display: inline-block;
+	width: 52px;
+	height: 28px;
+	flex-shrink: 0;
+}
+
+.nxc-cmp-switch input {
+	position: absolute;
+	opacity: 0;
+	width: 0;
+	height: 0;
+}
+
+.nxc-cmp-switch__slider {
+	position: absolute;
+	cursor: pointer;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-color: var(--nxc-cmp-color-secondary);
+	border: 1px solid var(--nxc-cmp-color-border);
+	border-radius: 14px;
+	transition: background-color var(--nxc-cmp-transition), border-color var(--nxc-cmp-transition);
+}
+
+.nxc-cmp-switch__slider::before {
+	content: "";
+	position: absolute;
+	height: 22px;
+	width: 22px;
+	left: 2px;
+	bottom: 2px;
+	background-color: var(--nxc-cmp-color-text);
+	border-radius: 50%;
+	transition: transform var(--nxc-cmp-transition);
+}
+
+/* Stato attivo — checked */
+.nxc-cmp-switch input:checked + .nxc-cmp-switch__slider {
+	background-color: var(--nxc-cmp-color-primary);
+	border-color: var(--nxc-cmp-color-primary);
+}
+
+.nxc-cmp-switch input:checked + .nxc-cmp-switch__slider::before {
+	transform: translateX(24px);
+}
+
+/* Focus state (accessibilità WCAG 2.1 AA) */
+.nxc-cmp-switch input:focus-visible + .nxc-cmp-switch__slider,
+.nxc-cmp-switch__slider:focus-within {
+	outline: 2px solid var(--nxc-cmp-color-primary);
+	outline-offset: 2px;
+}
+
+/* Stato disabled (read-only) */
+.nxc-cmp-switch--read-only .nxc-cmp-switch__slider {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.nxc-cmp-switch--active .nxc-cmp-switch__slider {
+	background-color: var(--nxc-cmp-color-primary);
+}
+
+/* ── Pulsanti Azione ── */
+.nxc-cmp-banner__actions {
+	display: flex;
+	gap: 12px;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	padding-top: 8px;
+}
+
+.nxc-cmp-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 10px 20px;
+	font-size: 14px;
+	font-weight: 600;
+	font-family: inherit;
+	line-height: 1.4;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	cursor: pointer;
+	text-decoration: none;
+	transition: background var(--nxc-cmp-transition), border-color var(--nxc-cmp-transition), color var(--nxc-cmp-transition), box-shadow var(--nxc-cmp-transition);
+	min-height: 44px; /* WCAG 2.1 AA — target touch size 44x44 */
+	min-width: 44px;
+}
+
+/* Primario — Accetta */
+.nxc-cmp-btn--primary {
+	background-color: var(--nxc-cmp-color-primary);
+	color: #ffffff;
+	border-color: var(--nxc-cmp-color-primary);
+}
+
+.nxc-cmp-btn--primary:hover,
+.nxc-cmp-btn--primary:focus {
+	background-color: var(--nxc-cmp-color-primary-hover);
+	border-color: var(--nxc-cmp-color-primary-hover);
+	outline: 2px solid var(--nxc-cmp-color-primary);
+	outline-offset: 2px;
+}
+
+/* Secondo — Rifiuta */
+.nxc-cmp-btn--secondary {
+	background-color: transparent;
+	color: var(--nxc-cmp-color-text);
+	border-color: var(--nxc-cmp-color-border);
+}
+
+.nxc-cmp-btn--secondary:hover,
+.nxc-cmp-btn--secondary:focus {
+	background-color: var(--nxc-cmp-color-secondary);
+	border-color: var(--nxc-cmp-color-text-muted);
+	outline: 2px solid var(--nxc-cmp-color-primary);
+	outline-offset: 2px;
+}
+
+/* Outline — Personalizza */
+.nxc-cmp-btn--outline {
+	background-color: transparent;
+	color: var(--nxc-cmp-color-text);
+	border-color: var(--nxc-cmp-color-border);
+}
+
+.nxc-cmp-btn--outline:hover,
+.nxc-cmp-btn--outline:focus {
+	background-color: var(--nxc-cmp-color-secondary);
+	border-color: var(--nxc-cmp-color-text-muted);
+	outline: 2px solid var(--nxc-cmp-color-primary);
+	outline-offset: 2px;
+}
+
+/* ── Floating Trigger Button (pulsante flottante) ── */
+.nxc-cmp-floating-trigger {
+	position: fixed;
+	bottom: 20px;
+	right: 20px;
+	z-index: calc(var(--nxc-cmp-z-index) - 1);
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background-color: var(--nxc-cmp-color-primary);
+	color: #ffffff;
+	border: 2px solid transparent;
+	cursor: pointer;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+	transition: background var(--nxc-cmp-transition), transform var(--nxc-cmp-transition), box-shadow var(--nxc-cmp-transition);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 20px;
+}
+
+.nxc-cmp-floating-trigger:hover,
+.nxc-cmp-floating-trigger:focus {
+	background-color: var(--nxc-cmp-color-primary-hover);
+	transform: scale(1.1);
+	outline: 2px solid var(--nxc-cmp-color-primary);
+	outline-offset: 2px;
+}
+
+/* ── Annuncio di stato (accessibilità) ── */
+.nxc-cmp-announcement {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* ── Responsive Design ── */
+@media (max-width: 768px) {
+	.nxc-cmp-banner {
+		bottom: 0;
+		left: 0;
+		right: 0;
+		max-height: 90vh;
+		overflow-y: auto;
+	}
+
+	.nxc-cmp-banner--floating {
+		left: 8px;
+		right: 8px;
+		bottom: 72px;
+	}
+
+	.nxc-cmp-banner__content {
+		padding: 16px;
+	}
+
+	.nxc-cmp-banner__title {
+		font-size: 16px;
+	}
+
+	.nxc-cmp-banner__description {
+		font-size: 13px;
+	}
+
+	.nxc-cmp-banner__actions {
+		flex-direction: column;
+	}
+
+	.nxc-cmp-btn {
+		width: 100%;
+		justify-content: center;
+	}
+
+	.nxc-cmp-category {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
+	.nxc-cmp-switch {
+		align-self: flex-end;
+	}
+}
+
+@media (max-width: 480px) {
+	.nxc-cmp-banner__title {
+		font-size: 15px;
+	}
+
+	.nxc-cmp-banner__description {
+		font-size: 12px;
+	}
+
+	.nxc-cmp-floating-trigger {
+		bottom: 16px;
+		right: 16px;
+		width: 44px;
+		height: 44px;
+	}
+}
+
+/* ── High Contrast Mode (WCAG 2.1 AA) ── */
+@media (forced-colors: active) {
+	.nxc-cmp-btn--primary {
+		border: 2px solid ButtonText;
+	}
+
+	.nxc-cmp-btn--secondary,
+	.nxc-cmp-btn--outline {
+		border: 2px solid ButtonText;
+	}
+
+	.nxc-cmp-switch__slider {
+		border: 2px solid ButtonText;
+	}
+
+	.nxc-cmp-switch input:checked + .nxc-cmp-switch__slider {
+		background: Highlight;
+	}
+
+	.nxc-cmp-floating-trigger {
+		border: 2px solid ButtonText;
+	}
+}
+
+/* ── Prefers Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+	.nxc-cmp-banner,
+	.nxc-cmp-btn,
+	.nxc-cmp-switch__slider,
+	.nxc-cmp-floating-trigger {
+		transition: none;
+	}
+}
