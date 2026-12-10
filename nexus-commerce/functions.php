@@ -91,7 +91,17 @@ if ( class_exists( 'WooCommerce' ) ) {
 }
 
 /**
- * Load Elementor WooCommerce integration module (locations, AJAX, shortcodes).
+ * Load Elementor integration module (Theme Builder locations).
+ * Gated su Elementor, NON su WooCommerce: i template Theme Builder
+ * (header/footer/single/archive) devono funzionare anche senza WooCommerce.
+ * Il hook register_locations scatta solo con Elementor Pro attivo.
+ */
+if ( class_exists( 'Elementor\Plugin' ) ) {
+    require NXC_DIR . '/inc/elementor.php';
+}
+
+/**
+ * Load Elementor WooCommerce integration module (AJAX/REST carrello, shortcodes, asset WC UX).
  */
 if ( class_exists( 'WooCommerce' ) ) {
     require NXC_DIR . '/inc/elementor-woocommerce.php';

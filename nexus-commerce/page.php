@@ -12,7 +12,14 @@
  * @package Nexus_Commerce
  */
 
-get_header(); ?>
+get_header();
+
+// Elementor Pro Theme Builder: se un template "Single" è assegnato alla
+// pagina corrente Elementor lo renderizza e restituisce true; altrimenti
+// il loop nativo (che rende anche il contenuto delle pagine create con
+// l'editor Elementor tramite the_content()).
+if ( ! function_exists( 'elementor_theme_do_location' ) || ! elementor_theme_do_location( 'single' ) ) :
+?>
 
     <div id="primary" class="content-area">
         <main id="main" class="site-main">
@@ -33,4 +40,6 @@ get_header(); ?>
         </main><!-- #main -->
     </div><!-- #primary -->
 
-<?php get_footer();
+<?php endif;
+
+get_footer();

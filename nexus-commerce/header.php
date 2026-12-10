@@ -9,8 +9,16 @@
 </head>
 
 <body <?php body_class(); ?>>
+<?php wp_body_open(); ?>
 <a class="skip-link screen-reader-text" href="#content"><?php esc_html_e( 'Skip to content', 'nexus-commerce' ); ?></a>
 <div id="page" class="site">
+    <?php
+    // Elementor Pro Theme Builder: se un template "Header" è assegnato alla
+    // pagina corrente Elementor lo renderizza e restituisce true; altrimenti
+    // fallback al markup header nativo del tema. elementor_theme_do_location()
+    // esiste solo con Elementor Pro attivo.
+    if ( ! function_exists( 'elementor_theme_do_location' ) || ! elementor_theme_do_location( 'header' ) ) :
+    ?>
     <header id="masthead" class="site-header" role="banner">
         <?php
         if ( function_exists( 'the_custom_logo' ) ) {
@@ -27,5 +35,6 @@
             ?>
         </nav><!-- #site-navigation -->
     </header><!-- #masthead -->
+    <?php endif; ?>
 
     <div id="content" class="site-content">

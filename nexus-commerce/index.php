@@ -12,7 +12,12 @@
  * @package Nexus_Commerce
  */
 
-get_header(); ?>
+get_header();
+
+// Elementor Pro Theme Builder: template "Single" (singoli contenuti) o
+// "Archive" (liste/archivi) se assegnati; altrimenti il loop nativo.
+if ( ! function_exists( 'elementor_theme_do_location' ) || ! elementor_theme_do_location( is_singular() ? 'single' : 'archive' ) ) :
+?>
 
     <div id="primary" class="content-area">
         <main id="main" class="site-main">
@@ -51,4 +56,7 @@ get_header(); ?>
     </div><!-- #primary -->
 
 <?php get_sidebar(); ?>
-<?php get_footer();
+
+<?php endif;
+
+get_footer();
