@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Nexus Commerce — logo del tema (mark vettoriale).
+
+  Concetto: la lettera "N" costruita come una rete di nodi connessi
+  (nexus = punto di connessione): i tre tratti blu sono le aste della N,
+  i cerchi sky-blue sono i nodi della rete.
+
+  Palette: brand del tema (--nxc-brand #005a9c, accento sky #38bdf8).
+  Formato: SVG scalabile, usato anche per comporre screenshot.png
+  (preview del tema in Aspetto > Temi).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="nxc-logo-title">
+	<title id="nxc-logo-title">Nexus Commerce</title>
+	<g fill="none" stroke="#005a9c" stroke-width="30" stroke-linecap="round">
+		<path d="M128 400 V112"/>
+		<path d="M128 112 L384 400"/>
+		<path d="M384 400 V112"/>
+	</g>
+	<g fill="#38bdf8">
+		<circle cx="128" cy="112" r="34"/>
+		<circle cx="384" cy="112" r="34"/>
+		<circle cx="128" cy="400" r="34"/>
+		<circle cx="384" cy="400" r="34"/>
+		<circle cx="128" cy="256" r="18"/>
+		<circle cx="384" cy="256" r="18"/>
+	</g>
+</svg>

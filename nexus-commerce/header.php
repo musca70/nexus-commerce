@@ -21,8 +21,17 @@
     ?>
     <header id="masthead" class="site-header" role="banner">
         <?php
-        if ( function_exists( 'the_custom_logo' ) ) {
+        // Logo: se impostato in Aspetto > Logo del sito usa quello,
+        // altrimenti fallback al mark SVG del tema + titolo del sito.
+        if ( function_exists( 'the_custom_logo' ) && has_custom_logo() ) {
             the_custom_logo();
+        } else {
+            ?>
+            <a class="site-logo-fallback" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
+                <img src="<?php echo esc_url( get_theme_file_uri( 'assets/images/logo.svg' ) ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="64" height="64" />
+                <span class="site-title-fallback"><?php bloginfo( 'name' ); ?></span>
+            </a>
+            <?php
         }
         ?>
         <nav id="site-navigation" class="main-navigation" role="navigation">
