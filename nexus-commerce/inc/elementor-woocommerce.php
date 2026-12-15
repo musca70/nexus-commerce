@@ -255,6 +255,29 @@ function nxc_resolve_request_variation( $product, $variations ) {
 // ================================================================
 
 /**
+ * Restituisce il carrello WooCommerce per gli handler REST.
+ *
+ * WooCommerce inizializza il carrello (WC()->cart) solo per le richieste
+ * "frontend": WooCommerce::is_request() esclude esplicitamente le richieste
+ * REST (REST_REQUEST), quindi in questo contesto WC()->cart è null.
+ * Anche il core risolve il problema chamando wc_load_cart() nei propri
+ * controller REST (es. StoreApi CartController): facciamo lo stesso qui.
+ *
+ * @return WC_Cart|null Il carrello oppure null se non inizializzabile.
+ */
+function nxc_get_rest_cart() {
+	if ( ! class_exists( 'WooCommerce' ) || ! function_exists( 'WC' ) ) {
+		return null;
+	}
+
+	if ( ! WC()->cart && function_exists( 'wc_load_cart' ) ) {
+		wc_load_cart();
+	}
+
+	return WC()->cart ? WC()->cart : null;
+}
+
+/**
  * Registra l'endpoint REST per il conteggio del carrello.
  */
 function nxc_register_cart_rest_route() {
@@ -302,11 +325,11 @@ function nxc_rest_permission_callback( $request ) {
  * Gestisce GET /wp-json/nxc/v1/cart/count.
  */
 function nxc_handle_cart_rest( $request ) {
-	if ( ! class_exists( 'WooCommerce' ) || ! WC()->cart ) {
-		return new WP_REST_Response( array( 'error' => 'WooCommerce non disponibile' ), 500 );
-	}
+	$cart = nxc_get_rest_cart();
 
-	$cart = WC()->cart;
+	if ( ! $cart ) {
+		return new WP_REST_Response( array( 'error' => 'WooCommerce non disponibile' ), 503 );
+	}
 
 	return new WP_REST_Response( array(
 		'count'    => absint( $cart->get_cart_contents_count() ),
@@ -320,8 +343,10 @@ function nxc_handle_cart_rest( $request ) {
  * Aggiunge un prodotto al carrello e restituisce i dati per l'evento nxc:cartUpdated.
  */
 function nxc_handle_cart_add_rest( $request ) {
-	if ( ! class_exists( 'WooCommerce' ) || ! WC()->cart ) {
-		return new WP_REST_Response( array( 'error' => 'WooCommerce non disponibile' ), 500 );
+	$cart = nxc_get_rest_cart();
+
+	if ( ! $cart ) {
+		return new WP_REST_Response( array( 'error' => 'WooCommerce non disponibile' ), 503 );
 	}
 
 	$product_id = absint( $request->get_param( 'product_id' ) );
@@ -350,11 +375,10 @@ function nxc_handle_cart_add_rest( $request ) {
 
 	$passed_validation = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, $quantity, $variation_id, $variation_map );
 
-	if ( ! $passed_validation || false === WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation_map ) ) {
+	if ( ! $passed_validation || false === $cart->add_to_cart( $product_id, $quantity, $variation_id, $variation_map ) ) {
 		return new WP_REST_Response( array( 'error' => __( 'Impossibile aggiungere al carrello.', 'nexus-commerce' ) ), 400 );
 	}
 
-	$cart        = WC()->cart;
 	$item_count  = absint( $cart->get_cart_contents_count() );
 
 	// Per le variazioni usa i dati della variazione (nome/prezzo corretti nel tracking).
