@@ -244,3 +244,7 @@ Contratti WP verificati (`wp_privacy_personal_data_exporters` / `wp_privacy_pers
 - **Fonti dati per email** (il registro CMP `nxc_consent_logs` è anonimo — see 10.2): 1) `nxc_consent_sources` JOIN `nxc_consent_logs` (consensi da iscrizione newsletter, tracciati per email); 2) `nxc_newsletter_subscribers` (righe iscrizione); 3) meta ordine `_nxc_privacy_*`/`_nxc_terms_*` via `wc_get_orders( array( 'billing_email' => … ) )` (HPOS-safe). Le entry CMP generate dal solo banner (senza iscrizione) NON sono associabili per email: va dichiararlo nei `messages` dell'eraser, non fingere di cancellarle.
 - **Cancellazione meta ordine**: `delete_meta_data()` (rimozione reale, idempotente ai re-run), NON sovrascrittura con `'0'`/vuoto: nessun'altra parte del tema legge quelle meta (verificato via grep) e la EXISTS-filter dell'exporter le smette di trovare.
 - Le tabelle del tema sono create lazy: ogni query diretta deve girare dietro guard `nxc_table_exists()` (`SHOW TABLES LIKE %s`).
+
+### 10.8 Versionamento tema
+- **Fonte unica di verità**: header `Version:` di `style.css`. Ogni release (fix o feature) deve includere il bump: patch per bug-fix, minor per nuove funzionalità.
+- **`NXC_VERSION` in `functions.php` deriva dall'header** via `wp_get_theme()->get( 'Version' )` (con fallback hardcoded): mai ridefinirla con un valore hardcoded divergente. Storicamente le due versioni erano in drift (1.0.0 vs 1.1.0): non reintrodurre doppi source.
