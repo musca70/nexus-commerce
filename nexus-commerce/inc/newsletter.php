@@ -105,7 +105,7 @@ function nxc_newsletter_sanitize_settings( $input ): array {
  */
 function nxc_newsletter_save_settings(): void {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), 403 );
+		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), '', 403 );
 	}
 
 	check_admin_referer( 'nxc_newsletter_save_nonce' );
@@ -1335,7 +1335,7 @@ function nxc_newsletter_field_textarea( array $args ): void {
  */
 function nxc_newsletter_admin_ajax_save(): void {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), 403 );
+		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), '', 403 );
 	}
 
 	check_admin_referer( 'nxc_newsletter_save_nonce' );

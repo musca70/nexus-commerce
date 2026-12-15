@@ -1022,7 +1022,7 @@ function nxc_render_abandoned_carts_admin_page(): void {
         '{{unsubscribe_url}}',
     );
     ?>
-    <div class="wrap nxc-admin-page">
+    <div class="wrap nxc-admin-wrap">
         <h1><?php echo esc_html__( 'Recupero Carrelli — Dashboard', 'nexus-commerce' ); ?></h1>
         <p class="nxc-page-subtitle">
             <?php esc_html_e( 'Configura il flusso di cattura dei carrelli abbandonati: attiva il modulo, imposta la soglia di inattività (minuti) prima del flag "abbandonato", il numero massimo di email promemoria e gli oggetti delle email. I promemoria vengono inviati automaticamente tramite WP-Cron ogni ora. Gli oggetti email supportano i placeholder elencati di seguito.', 'nexus-commerce' ); ?>

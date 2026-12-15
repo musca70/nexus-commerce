@@ -98,6 +98,9 @@ function nxc_cmp_get_defaults(): array {
 		'link_privacy'  => '/privacy',
 		'position'    => 'bottom',  // bottom | top | floating
 		'theme'       => 'light',   // light | dark
+		// Versione policy consenso: editabile dall'admin (tab GDPR). Il default
+		// coincide con la costante usata come DEFAULT della colonna nel DB.
+		'policy_version' => NXC_CONSENT_POLICY_VERSION,
 	);
 }
 
@@ -108,6 +111,23 @@ function nxc_cmp_get_settings(): array {
 
 	// Merge con array_replace_recursive per preservare le key non settate.
 	return array_replace_recursive( $defaults, $saved );
+}
+
+/**
+ * Restituisce la versione della policy consenso attiva.
+ *
+ * Priorità: valore salvato nell'option (editabile dall'admin nella tab GDPR);
+ * fallback: costante NXC_CONSENT_POLICY_VERSION. Una stringa vuota salvata
+ * per errore ricade comunque sulla costante (il registro consensi non deve
+ * mai registrare versioni vuote).
+ *
+ * @return string
+ */
+function nxc_cmp_get_policy_version(): string {
+	$settings = nxc_cmp_get_settings();
+	$version  = isset( $settings['policy_version'] ) ? trim( (string) $settings['policy_version'] ) : '';
+
+	return '' !== $version ? $version : NXC_CONSENT_POLICY_VERSION;
 }
 
 /**
@@ -151,7 +171,9 @@ function nxc_cmp_has_full_consent(): bool {
 /** Sanitizza e salva le impostazioni del banner (via Ajax admin). */
 function nxc_cmp_save_settings(): void {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( '-1', 403 );
+		// Terzo argomento = code HTTP: wp_die( $msg, 403 ) passava 403 come
+		// $title e rispondeva con HTTP 200.
+		wp_die( '-1', '', 403 );
 	}
 
 	check_admin_referer( 'nxc_cmp_save_nonce' );
@@ -171,17 +193,23 @@ function nxc_cmp_save_settings(): void {
 		? sanitize_text_field( wp_unslash( $_POST['theme'] ) )
 		: 'light';
 
-	$settings = array(
-		'title'       => $title,
-		'description' => $description,
-		'btn_accept'  => $btn_accept,
-		'btn_reject'  => $btn_reject,
-		'btn_customize' => $btn_customize,
-		'btn_close'   => $btn_close,
-		'btn_open'    => $btn_open,
-		'link_privacy'  => $link_privacy,
-		'position'    => $position,
-		'theme'       => $theme,
+	// Merge sull'option esistente: il form AJAX invia solo i campi banner,
+	// ma nell'option convivono chiavi gestite altrove (es. policy_version
+	// della tab GDPR): sovrascrivere l'array intero le cancellerebbe.
+	$settings = array_merge(
+		(array) get_option( NXC_CONSENT_OPTION, array() ),
+		array(
+			'title'       => $title,
+			'description' => $description,
+			'btn_accept'  => $btn_accept,
+			'btn_reject'  => $btn_reject,
+			'btn_customize' => $btn_customize,
+			'btn_close'   => $btn_close,
+			'btn_open'    => $btn_open,
+			'link_privacy'  => $link_privacy,
+			'position'    => $position,
+			'theme'       => $theme,
+		)
 	);
 
 	update_option( NXC_CONSENT_OPTION, $settings );
@@ -434,7 +462,7 @@ function nxc_enqueue_cmp_assets(): void {
 	// salvataggio viene rifiutato con 403 dall'endpoint AJAX).
 	wp_localize_script( 'nxc-cmp-js', 'nxcCmpConfig', array(
 		'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
-		'policyVersion'  => NXC_CONSENT_POLICY_VERSION,
+		'policyVersion'  => nxc_cmp_get_policy_version(),
 		'nonce'        => nxc_get_consent_nonce(),
 	) );
 	wp_enqueue_script( 'nxc-cmp-js' );
@@ -499,7 +527,7 @@ function nxc_save_consent_frontend(): void {
 		'consent_id'  => $consent_id,
 		'categories'  => $categories,
 		'timestamp'   => $timestamp,
-		'policy_version' => NXC_CONSENT_POLICY_VERSION,
+		'policy_version' => nxc_cmp_get_policy_version(),
 	), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 
 	setcookie(
@@ -530,7 +558,7 @@ function nxc_save_consent_frontend(): void {
 		array(
 			'consent_id'     => $consent_id,
 			'timestamp'      => $timestamp,
-			'policy_version' => NXC_CONSENT_POLICY_VERSION,
+			'policy_version' => nxc_cmp_get_policy_version(),
 			'consent_categories' => $categories_json,
 			'ip_hash'      => $ip_hash,
 			'user_agent'   => $user_agent,

@@ -89,7 +89,7 @@ function nxc_ajax_clear_analytics_cache(): void {
 	check_ajax_referer( 'nxc_clear_analytics_cache', '_wpnonce' );
 
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), 403 );
+		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), '', 403 );
 	}
 
 	nxc_analytics_delete_caches();
@@ -131,7 +131,7 @@ function nxc_handle_export_analytics_csv(): void {
 	check_admin_referer( 'nxc_export_analytics_csv' );
 
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), 403 );
+		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), '', 403 );
 	}
 
 	$period = nxc_get_sanitized_period();
@@ -739,7 +739,7 @@ function nxc_get_newsletter_stats( int $start_ts, int $end_ts ): array {
  */
 function nxc_render_store_analytics_page(): void {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), 403 );
+		wp_die( esc_html__( 'Accesso non autorizzato.', 'nexus-commerce' ), '', 403 );
 	}
 
 	$period = nxc_get_sanitized_period();

@@ -169,22 +169,11 @@ function nxc_register_theme_options_fields(): void {
 
     add_settings_field( 'nxc_security_status', esc_html__( 'Protezioni Attive', 'nexus-commerce' ), 'nxc_render_security_status', 'nexus-commerce-performance', 'nxc_perf_security' );
 
-    /* —– Newsletter (settings API kept for submenu page) —– */
-    register_setting( 'nxc_newsletter_group', 'nxc_newsletter_settings', 'nxc_sanitize_newsletter_settings' );
-
-    add_settings_section( 'nxc_newsletter_main', esc_html__( 'Provider & Configurazione', 'nexus-commerce' ), '__return_empty_string', 'nexus-commerce-newsletter' );
-
-    add_settings_field( 'nxc_nl_active_provider', esc_html__( 'Provider Attivo', 'nexus-commerce' ), 'nxc_render_newsletter_provider_field', 'nexus-commerce-newsletter', 'nxc_newsletter_main', array( 'options' => array( 'local' => __( 'Locale (database interno)', 'nexus-commerce' ), 'mailchimp' => 'Mailchimp', 'brevo' => 'Brevo (ex Sendinblue)', 'webhook' => __( 'Webhook generico', 'nexus-commerce' ) ) ) );
-
-    add_settings_field( 'nxc_nl_api_key', esc_html__( 'API Key', 'nexus-commerce' ), 'nxc_render_newsletter_password_field', 'nexus-commerce-newsletter', 'nxc_newsletter_main', array( 'id' => 'api_key', 'label' => esc_html__( 'Chiesta dal provider. Obbligatoria per Mailchimp e Brevo.', 'nexus-commerce' ) ) );
-
-    add_settings_field( 'nxc_nl_list_id', esc_html__( 'List / Audience ID', 'nexus-commerce' ), 'nxc_render_text_field', 'nexus-commerce-newsletter', 'nxc_newsletter_main', array( 'id' => 'list_id', 'option' => 'nxc_newsletter_settings', 'label' => esc_html__( 'ID della lista o audience. Per Mailchimp, è la stringa prima del trattino nell\'API key (es. us22).', 'nexus-commerce' ) ) );
-
-    add_settings_field( 'nxc_nl_webhook_url', esc_html__( 'Webhook URL', 'nexus-commerce' ), 'nxc_render_text_field', 'nexus-commerce-newsletter', 'nxc_newsletter_main', array( 'id' => 'webhook_url', 'option' => 'nxc_newsletter_settings', 'label' => esc_html__( 'URL del webhook per il provider generico.', 'nexus-commerce' ), 'type' => 'url' ) );
-
-    add_settings_field( 'nxc_nl_consent_text', esc_html__( 'Testo Consenso Privacy', 'nexus-commerce' ), 'nxc_render_textarea_field', 'nexus-commerce-newsletter', 'nxc_newsletter_main', array( 'id' => 'consent_text', 'option' => 'nxc_newsletter_settings', 'label' => esc_html__( 'Testo visualizzato nella checkbox del modulo. Usa %s come placeholder per il link alla Privacy Policy.', 'nexus-commerce' ) ) );
-
-    add_settings_field( 'nxc_newsletter_subscriber_count', esc_html__( 'Iscritti al Newsletter', 'nexus-commerce' ), 'nxc_render_newsletter_subscriber_count', 'nexus-commerce-newsletter', 'nxc_newsletter_main' );
+    /* NB: la newsletter è registrata esclusivamente da inc/newsletter.php
+     * (register_setting 'nxc_newsletter_group' + pagina submenu propria).
+     * Qui esisteva una seconda registrazione duplicata su una pagina slug
+     * mai renderizzata con sanitizer in conflitto: rimossa (regola 10.4,
+     * un solo owner per opzione/sanitizer). */
 
     /* —– Abandoned Cart (settings API kept for abandoned-cart.php submenu) —– */
     register_setting( 'nxc_abandoned_cart_group', 'nxc_abandoned_cart_settings', 'nxc_sanitize_abandoned_cart_settings' );
@@ -303,33 +292,6 @@ function nxc_sanitize_performance_settings( $input ): array {
     }
     $clean = array();
     $clean['preconnect_domains'] = isset( $input['preconnect_domains'] ) ? nxc_sanitize_preconnect_domains( $input['preconnect_domains'] ) : '';
-    return $clean;
-}
-
-/**
- * Sanitizza le impostazioni Newsletter.
- *
- * @param mixed $input
- * @return array
- */
-function nxc_sanitize_newsletter_settings( $input ): array {
-    if ( ! is_array( $input ) ) {
-        return array();
-    }
-    $defaults = nxc_newsletter_get_defaults();
-    $clean    = array();
-    $clean['active_provider'] = isset( $input['active_provider'] ) && in_array( $input['active_provider'], array( 'mailchimp', 'brevo', 'webhook', 'local' ), true ) ? sanitize_text_field( $input['active_provider'] ) : $defaults['active_provider'];
-    // API key: il campo password viene renderizzato VUOTO (il segreto non va
-    // esposto nell'HTML), quindi un input vuoto significa "non modificare":
-    // si preserva la key salvata invece di cancellarla a ogni save.
-    $stored = get_option( 'nxc_newsletter_settings', array() );
-    $clean['api_key']         = ( isset( $input['api_key'] ) && '' !== trim( (string) $input['api_key'] ) )
-        ? sanitize_text_field( $input['api_key'] )
-        : ( is_array( $stored ) && isset( $stored['api_key'] ) ? $stored['api_key'] : '' );
-    $clean['list_id']         = isset( $input['list_id'] ) ? sanitize_text_field( $input['list_id'] ) : '';
-    $webhook                = isset( $input['webhook_url'] ) ? trim( $input['webhook_url'] ) : '';
-    $clean['webhook_url']     = $webhook ? esc_url_raw( $webhook ) : '';
-    $clean['consent_text']    = isset( $input['consent_text'] ) ? sanitize_textarea_field( $input['consent_text'] ) : $defaults['consent_text'];
     return $clean;
 }
 
@@ -627,72 +589,6 @@ function nxc_render_security_status(): void {
 }
 
 /**
- * Renderizza il campo select del provider newsletter.
- *
- * @param array $args Args con 'options'.
- */
-function nxc_render_newsletter_provider_field( array $args ): void {
-    $settings = nxc_get_newsletter_settings();
-    $options  = $args['options'];
-    $selected = esc_attr( $settings['active_provider'] ?? 'local' );
-
-    printf( '<select name="%s[active_provider]" class="regular-text">', esc_attr( 'nxc_newsletter_settings' ) );
-    foreach ( $options as $opt_val => $opt_label ) {
-        printf( '<option value="%s"%s>%s</option>', esc_attr( $opt_val ), selected( $selected, $opt_val, false ), esc_html( $opt_label ) );
-    }
-    echo '</select>';
-}
-
-/**
- * Renderizza il campo password API Key newsletter.
- *
- * @param array $args Args con 'id', 'label'.
- */
-function nxc_render_newsletter_password_field( array $args ): void {
-    $settings = nxc_get_newsletter_settings();
-    $id       = isset( $args['id'] ) ? $args['id'] : '';
-    $label    = isset( $args['label'] ) ? $args['label'] : '';
-    $val      = isset( $settings[ $id ] ) ? $settings[ $id ] : '';
-
-    $field_name = 'nxc_newsletter_settings[' . esc_attr( $id ) . ']';
-
-    // NB: la API key NON viene mai stampata nel value (sarebbe esposta nella
-    // sorgente pagina): campo vuoto = "mantieni il valore salvato" (vedi
-    // nxc_sanitize_newsletter_settings).
-    printf( '<input type="password" id="%s" name="%s" value="" class="regular-text" autocomplete="new-password" />', esc_attr( $id ), $field_name );
-    if ( $label ) {
-        echo '<p class="description">' . esc_html( $label ) . '</p>';
-    }
-    // Visualizzazione "già configurato" se la API key è presente.
-    if ( ! empty( $val ) ) {
-        echo ' <span class="nxc-configured" style="color:#46b450;">' . esc_html__( '— Gi&agrave; configurato', 'nexus-commerce' ) . ' <strong>[ ' . esc_html__( 'mascherato', 'nexus-commerce' ) . ' ]</strong></span>';
-    }
-}
-
-/**
- * Renderizza il conteggio iscritti alla newsletter.
- */
-function nxc_render_newsletter_subscriber_count(): void {
-    global $wpdb;
-    $table = $wpdb->prefix . 'nxc_newsletter_subscribers';
-
-    // Check esistenza: la tabella è creata lazy dal modulo newsletter.
-    $exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
-    $count  = ( $table === $exists )
-        ? intval( $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ) )
-        : 0;
-
-    printf(
-        '<div class="nxc-info-box" style="background:#f0f6fc;border-left:4px solid #2271b1;padding:12px 16px;margin-top:12px;border-radius:4px;">' .
-        '<p style="margin:0;font-weight:600;">%s</p>' .
-        '<p style="margin:4px 0 0;font-size:1.2em;">%s</p>' .
-        '</div>',
-        esc_html__( 'Totale iscritti:', 'nexus-commerce' ),
-        esc_html( number_format_i18n( $count ) )
-    );
-}
-
-/**
  * Verifica se gli HTTP Security Headers sono attivi.
  *
  * Il check originale (isset($wp_filter['send_headers'])) dava falsi
@@ -828,7 +724,7 @@ function nxc_render_theme_options_page(): void {
     // con i hidden di settings_fields, che redirecta da solo al referer con
     // il parametro ?tab= conservato). Codice morto.
     ?>
-    <div class="wrap nxc-admin-page">
+    <div class="wrap nxc-admin-wrap">
         <h1><?php echo esc_html__( 'Nexus Commerce — Impostazioni', 'nexus-commerce' ); ?></h1>
         <p class="nxc-page-subtitle"><?php echo esc_html( $tab_subtitles[ $current_tab ] ); ?></p>
 

@@ -39,7 +39,6 @@
 }
 
 /* ---- Wrap & Tabs (all Nexus Commerce admin pages) ---- */
-.wrap.nxc-admin-page,
 .wrap.nxc-admin-wrap {
     width: auto;
     max-width: none;
@@ -47,7 +46,6 @@
 }
 
 /* Unified header: h1 + subtitle */
-.wrap.nxc-admin-page h1 + .nxc-page-subtitle,
 .wrap.nxc-admin-wrap h1 + .nxc-page-subtitle {
     margin: -8px 0 24px 0;
     font-size: 14px;

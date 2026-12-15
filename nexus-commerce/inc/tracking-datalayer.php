@@ -321,13 +321,16 @@ function nxc_build_checkout_datalayer( $cart = null ): array {
 		$cart = WC()->cart;
 	}
 
-	if ( ! $cart || ! method_exists( $cart, 'get_contents' ) ) {
+	// NB: WC_Cart NON espone get_contents(): i metodi reali sono get_cart()
+	// (carica la sessione e restituisce gli item validi) e get_cart_contents()
+	// (grezzo, senza filtri). Chiamare get_contents() causava un fatal Error.
+	if ( ! $cart || ! method_exists( $cart, 'get_cart' ) ) {
 		return array();
 	}
 
 	$items = array();
 
-	foreach ( $cart->get_contents() as $cart_item ) {
+	foreach ( $cart->get_cart() as $cart_item ) {
 		$product = $cart_item['data'];
 		if ( ! $product || ! $product instanceof WC_Product ) {
 			continue;
@@ -346,9 +349,12 @@ function nxc_build_checkout_datalayer( $cart = null ): array {
 
 	return array(
 		'checkout' => array(
-			'value'    => floatval( WC()->cart->get_subtotal() ),
+			// Contesto 'edit': restituisce il valore numerico. Senza contesto
+			// get_subtotal()/get_total() passano da wc_price() e restituiscono
+			// HTML formattato ("1.234,56 €") che floatval() corromperebbe.
+			'value'    => floatval( $cart->get_subtotal( 'edit' ) ),
 			'currency' => get_woocommerce_currency(),
-			'total'    => floatval( WC()->cart->get_total() ),
+			'total'    => floatval( $cart->get_total( 'edit' ) ),
 			'items'    => $items,
 		),
 		'products' => $items,
