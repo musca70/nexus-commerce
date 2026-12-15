@@ -286,57 +286,26 @@ function nxc_output_preconnect_tags() {
 add_action( 'wp_head', 'nxc_output_preconnect_tags', 1 );
 
 // ============================================================================
-// 5. Controlled Script Loading Strategy (Defer / Async).
+// 5. Controlled Script Loading Strategy — DISATTIVATA (era dannosa).
 // ============================================================================
-
-/**
- * Defer non-critical scripts without breaking Elementor Pro or CMP.
- * Only applies to scripts that do not need synchronous execution.
- */
-function nxc_defer_non_critical_scripts( $tag, $handle, $src ) {
-
-    // MAI rinviare gli script di wp-admin: il filter gira anche in admin e
-    // aggiungere "defer" agli script dell'editor (jQuery, Gutenberg, TinyMCE)
-    // ne impedisce il boot — gli script inline di admin verrebbero eseguiti
-    // prima degli esterni rinviati → editor bianco/rotto.
-    if ( is_admin() ) {
-        return $tag;
-    }
-
-    // Never defer the CMP (Module 1) script - must be synchronous.
-    $critical_handles = array(
-        'nxc-cmp-consent',
-        'cmp-consent',
-        'nxc-cmp',
-        'gtag',
-        'google-tag-manager',
-        'gtm',
-        'elementor-frontend',
-        'elementor-pro',
-        'elementor',
-    );
-
-    if ( in_array( $handle, $critical_handles, true ) ) {
-        return $tag;
-    }
-
-    // Solo script esterni (con src), già privi di defer/async.
-    if ( empty( $src )
-        || false !== strpos( $tag, 'defer' )
-        || false !== strpos( $tag, 'async' )
-        || false !== strpos( $src, 'wp-content/plugins/elementor/assets/js/modules' )
-    ) {
-        return $tag;
-    }
-
-    // Inserisce "defer" nel tag ESISTENTE preservando tutti gli attributi
-    // originali (id, integrity, data-*...). Ricostruire il tag da zero
-    // perderebbe id/integrity e romperebbe le dipendenze.
-    $tag = preg_replace( '/^<script\b/i', '<script defer', $tag, 1 );
-
-    return $tag;
-}
-add_filter( 'script_loader_tag', 'nxc_defer_non_critical_scripts', 10, 3 );
+//
+// RIMOSSO il filtro script_loader_tag che aggiungeva "defer" agli script
+// esterni (nxc_defer_non_critical_scripts). Il defer indiscriminato di
+// jQuery, jquery-migrate, wp-i18n, wp-hooks, React e delle librerie core
+// ROMPEVA Elementor (editor + anteprima Theme Builder) e il frontend:
+//
+//   - Gli script INLINE (traduzioni, config, bootstrap di Elementor/WC)
+//     vengono eseguiti DURANTE il parsing, cioè PRIMA degli script rinviati.
+//     Con jQuery/wp/React in defer non sono ancora definiti quando questi
+//     script girano → "jQuery is not defined" / "wp is not defined" /
+//     "React is not defined" e l'anteprima Elementor non si carica.
+//   - Il guard is_admin() copriva solo la pagina wp-admin, NON l'iframe di
+//     anteprima di Elementor (richiesta frontend ?elementor-preview=...).
+//
+// Non si può rinviare in sicurezza uno script di cui dipendono script inline
+// o altri script successivi: senza un'analisi delle dipendenze il defer va
+// evitato. Per l'ottimizzazione del JS usare plugin dedicati che gestiscano
+// le dipendenze tra script, non un defer "a vista".
 
 // ============================================================================
 // 6. Optimize Default WordPress Embeds (iframe lazy + noembed fallback).
