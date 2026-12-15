@@ -180,8 +180,10 @@ La classe `.nxc-analytics-table-wrapper` deve avere `overflow-x: auto; max-width
 Fatti verificati sui sorgenti trunk WooCommerce/WordPress — NON rimettere in discussione, sono la base dei fix applicati.
 
 ### 10.1 WooCommerce / WordPress — API e data store
-- **`wc_get_orders()`**: range date con chiave `date_created` e TIMESTAMP NUMERICI UTC `"{$start_ts}...{$end_ts}"`. NON usare `date_created_gmt` (non mappato nel data store CPT). Ordinare con `orderby='ID'`, `order='DESC'`, `limit => -1`.
+- **`wc_get_orders()`**: range date con chiave `date_created` e TIMESTAMP NUMERICI UTC `"{$start_ts}...{$end_ts}"`. NON usare `date_created_gmt` (non mappato nel data store CPT). Ordinare con `orderby='ID'`, `order='DESC'`, `limit => -1`. Supporta `billing_email` + `meta_query` insieme (HPOS-safe); chiave meta SENZA `value` = filtro EXISTS. **Paginazione**: mai filtrare su meta che si modificano durante il loop (il set si restringe e le pagine successive skippano ordini): filtrare su chiave stabile (es. `billing_email`) e verificare le meta in PHP.
 - **Item di `WC_Cart::get_cart()`**: `key`, `product_id` (ID genitore), `variation_id`, `variation` (array), `quantity`, `data`, `data_hash`. `WC_Product` NON ha `get_subtotal()`/`get_variation_id()` (e nessun `__call`): chiamarli = fatal.
+- **`WC_Cart::get_contents()` NON esiste** (verificato su trunk): i metodi reali sono `get_cart()` (carica la sessione, applica i filtri) e `get_cart_contents()` (grezzo). Chiamare `get_contents()` = fatal.
+- **`WC_Cart::get_subtotal()`/`get_total()` SENZA contesto passano da `wc_price()` e restituiscono HTML formattato** ("1.234,56 €"): `floatval()` su quella stringa corrompe il valore. Per calcoli/dataLayer usare il contesto `'edit'`: `$cart->get_subtotal( 'edit' )`, `$cart->get_total( 'edit' )`.
 - **Subtotali**: `wc_get_price_excluding_tax( $product, array('qty' => $q) )` restituisce float. `WC_Cart::get_product_subtotal()` restituisce HTML: vietato per calcoli.
 - **Hook ordine**: `woocommerce_new_order` fire da `WC_Order_Data_Store_CPT::create()` (meta non necessariamente persistiti); al checkout c'è UN solo `save()` + `woocommerce_checkout_order_processed` (priorità 2002). Per logica post-checkout usarne UNO solo.
 - **Voci ordine su DB**: `woocommerce_order_items` + `woocommerce_order_itemmeta`, meta `_qty` e `_line_total` (unica eccezione consentita a SQL diretto, insieme alle tabelle custom tema).
@@ -199,6 +201,8 @@ Fatti verificati sui sorgenti trunk WooCommerce/WordPress — NON rimettere in d
 - `nxc:consentReady` è emesso dal CMP inline a `wp_head` priority 1, PRIMA dei listener di tracking (priority 5): i consumer devono fare check immediato su `window.nxcConsentData`/cookie oltre all'ascolto dell'evento.
 - `nxc:consentUpdated` detail: `{ consentState, consentId, timestamp, policyVersion }`.
 - `added_to_cart` è un evento **jQuery** su `document.body`, non un evento DOM: `addEventListener` non lo cattura mai.
+- **Registro consensi anonimo per design**: `nxc_consent_logs` NON ha colonne email (solo `ip_hash`, `consent_id`, `policy_version`, `consent_categories`, `user_agent`, timestamp). Il consenso marketing da iscrizione newsletter è tracciato PER EMAIL nella tabella ponte `nxc_consent_sources` (`email` → `consent_id` → log). Export/cancellazione GDPR per email usano le fonti, mai il registro diretto.
+- **`policy_version` CMP**: chiave nei default di `nxc_cmp_get_defaults()` (editabile nella tab GDPR); lettura SEMPRE via helper `nxc_cmp_get_policy_version()` (valore option, fallback costante `NXC_CONSENT_POLICY_VERSION` — la costante resta il DEFAULT della colonna nel DB). Il save AJAX del banner (`nxc_cmp_save_settings`) fa MERGE sull'option esistente: sovrascrivere l'array cancellerebbe `policy_version`.
 
 ### 10.3 Tracking frontend
 - Implementazione UNICA in `assets/js/tracking-datalayer.js`; config via `wp_localize_script('nxcTrackingConfig')` con chiavi `ajaxUrl`, `nonce`, `ga4Id`, `pixelId`, `serverSide`, `dataLayer`.
@@ -212,9 +216,16 @@ Fatti verificati sui sorgenti trunk WooCommerce/WordPress — NON rimettere in d
 - `register_setting` sempre con `'default'` + `sanitize_callback` dedicata (es. `nxc_sanitize_tracking_settings()`, `nxc_newsletter_sanitize_settings()` condivisa con theme-options).
 - **Un solo owner per option/sanitizer**: le impostazioni di tracking vivono SOLO nel tab "Tracking & CAPI" di `theme-options.php` (regola 9.5): `nxc_sanitize_tracking_settings()` è definita solo lì, e `tracking-datalayer.php` possiede esclusivamente defaults/getter (`nxc_tracking_get_defaults()`, `nxc_tracking_get_settings()`) + logica frontend. Il sanitizer itera le chiavi dei default (mai liste hardcoded: ometterebbero chiavi come `ga4_api_secret`, azzerate a ogni save) e preserva i segreti (`meta_capi_token`, `ga4_api_secret`) quando il campo password arriva vuoto. La vecchia pagina admin top-level "Tracking" di `tracking-datalayer.php` è stata rimossa (duplicava il tab ed esponeva i token in campi text).
 - Tabelle custom tema: dbDelta su `after_switch_theme`, `$charset` da `get_charset_collate()`, colonne testuali `TEXT NULL`, creation lazy con guard static + `SHOW TABLES` quando serve compatibilità HPOS/DB esterni.
+- **Newsletter: owner ESCLUSIVO `inc/newsletter.php`** (register_setting `nxc_newsletter_group` + sanitizer `nxc_newsletter_sanitize_settings()` + pagina submenu propria). La seconda registrazione duplicata in `theme-options.php` (pagina slug `nexus-commerce-newsletter` mai renderizzata, sanitizer in conflitto) è stata rimossa: non ripristinarla.
+- **Wrapper pagina admin: sempre `wrap nxc-admin-wrap`** (regola 9.1) — il design system CSS vive sotto quel selettore. Le pagine theme-options e abandoned-cart usavano `nxc-admin-page` (corretto in `nxc-admin-wrap`): non reintrodurre classi wrapper alternative.
 
 ### 10.5 Validazione obbligatoria
 Dopo ogni modifica: `php -l` su tutti i PHP e `node --check` su tutti i JS del tema (nessun errore tollerato). Attenzione al template mixing PHP/HTML: un `endif;`/`else:` senza `<?php` precedente cade in HTML mode e produce parse error solo a valle.
+
+### 10.5a API PHP/WP — trappole verificate
+- **`wp_die( $message, $title, $args )`**: il 2° argomento è il TITOLO, il 3° è il code HTTP. `wp_die( $msg, 403 )` passava 403 come titolo e rispondeva HTTP 200. Forma corretta: `wp_die( $msg, '', 403 )`.
+- **`date()`/`gmdate()` nei template banditi** per year/date visualizzate: usare `wp_date()` (rispetta il fuso orario del sito).
+- `count()` su risultato di `wc_get_orders()`/`get_results()`: wrap difensivo `is_array( $x ) ? $x : array()` (WP_Error/`false` + PHP 8 = TypeError).
 
 ### 10.6 Elementor / Theme Builder — integrazione template
 Fatti verificati sui sorgenti WooCommerce + comportamento Elementor:
@@ -225,3 +236,11 @@ Fatti verificati sui sorgenti WooCommerce + comportamento Elementor:
 - **`woocommerce.php` nel tema**: `WC_Template_Loader` cerca `woocommerce.php` del tema PER PRIMO per singolo prodotto, tassonomie prodotto, archivio prodotto e pagina shop (`get_template_loader_default_file()` + `get_template_loader_files()`, verificato su `class-wc-template-loader.php`). **Carrello/checkout/mio account NON vengono intercettati** (default file vuoto → restano pagine WP renderizzate da `page.php` con gli shortcode): non aggiungere logiche in `woocommerce.php` pensando che riguardino anche carrello/checkout.
 - `woocommerce.php` del tema NON chiama `get_sidebar()` (comportamento storico: il wrapper del plugin non la includeva).
 - **Defer script**: `performance.php` protegge dall'attributo `defer` gli handle `elementor-frontend`, `elementor-pro`, `elementor` e i path `plugins/elementor/assets/js/modules` — non togliere senza rompere l'editor.
+
+### 10.7 Strumenti WP Privacy — exporter / eraser (`inc/security-gdpr.php`)
+Contratti WP verificati (`wp_privacy_personal_data_exporters` / `wp_privacy_personal_data_erasers`):
+- **Exporter**: callback `fn( $email, $page )` → `array( 'data' => group[], 'done' => bool )`; ogni gruppo è un array di pair `array( 'name' => …, 'value' => … )`. Il core chiama il callback con `$page` crescente finché `done` non è true.
+- **Eraser**: callback `fn( $email, $page )` → `array( 'items_removed' => bool, 'items_retained' => array, 'messages' => array, 'done' => bool )`. **`messages` è PLURALE (array)**: la key `message` singolare viene ignorata dal core; `done => false` senza progresso fa richiedere pagine all'infinito.
+- **Fonti dati per email** (il registro CMP `nxc_consent_logs` è anonimo — see 10.2): 1) `nxc_consent_sources` JOIN `nxc_consent_logs` (consensi da iscrizione newsletter, tracciati per email); 2) `nxc_newsletter_subscribers` (righe iscrizione); 3) meta ordine `_nxc_privacy_*`/`_nxc_terms_*` via `wc_get_orders( array( 'billing_email' => … ) )` (HPOS-safe). Le entry CMP generate dal solo banner (senza iscrizione) NON sono associabili per email: va dichiararlo nei `messages` dell'eraser, non fingere di cancellarle.
+- **Cancellazione meta ordine**: `delete_meta_data()` (rimozione reale, idempotente ai re-run), NON sovrascrittura con `'0'`/vuoto: nessun'altra parte del tema legge quelle meta (verificato via grep) e la EXISTS-filter dell'exporter le smette di trovare.
+- Le tabelle del tema sono create lazy: ogni query diretta deve girare dietro guard `nxc_table_exists()` (`SHOW TABLES LIKE %s`).
