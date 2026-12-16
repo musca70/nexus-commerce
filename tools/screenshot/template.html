@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Nexus Commerce — screenshot template</title>
+<style>
+	* { margin: 0; padding: 0; box-sizing: border-box; }
+	html, body { width: 1200px; height: 900px; overflow: hidden; }
+	body {
+		font-family: -apple-system, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+		background:
+			radial-gradient(1100px 700px at 72% 28%, #0e4a74 0%, rgba(14, 74, 116, 0) 60%),
+			radial-gradient(900px 600px at 12% 88%, #0a3a5c 0%, rgba(10, 58, 92, 0) 55%),
+			linear-gradient(135deg, #082c47 0%, #062540 50%, #041c31 100%);
+		position: relative;
+	}
+	svg.plexus { position: absolute; inset: 0; }
+	.stack {
+		position: relative;
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+	.logo { margin-top: 138px; }
+	h1 {
+		margin-top: 54px;
+		font-size: 94px;
+		line-height: 1;
+		font-weight: 800;
+		letter-spacing: -1.5px;
+		color: #ffffff;
+	}
+	.subtitle {
+		margin-top: 20px;
+		font-size: 34px;
+		font-weight: 400;
+		color: #a9c7de;
+	}
+	.badges {
+		margin-top: 46px;
+		display: flex;
+		gap: 24px;
+	}
+	.badge {
+		border: 2px solid rgba(255, 255, 255, 0.38);
+		border-radius: 999px;
+		padding: 12px 28px;
+		font-size: 24px;
+		font-weight: 700;
+		color: #ffffff;
+		background: rgba(255, 255, 255, 0.04);
+		white-space: nowrap;
+	}
+	.version {
+		margin-top: 28px;
+		font-size: 22px;
+		font-weight: 500;
+		color: rgba(255, 255, 255, 0.55);
+	}
+</style>
+</head>
+<body>
+	<!-- Reticolo di fondo (plexus) -->
+	<svg class="plexus" width="1200" height="900" viewBox="0 0 1200 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+		<g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+			<line x1="92" y1="116" x2="240" y2="62"/>
+			<line x1="240" y1="62" x2="640" y2="66"/>
+			<line x1="640" y1="66" x2="962" y2="70"/>
+			<line x1="962" y1="70" x2="1110" y2="140"/>
+			<line x1="92" y1="116" x2="150" y2="300"/>
+			<line x1="150" y1="300" x2="330" y2="378"/>
+			<line x1="330" y1="378" x2="880" y2="418"/>
+			<line x1="880" y1="418" x2="1130" y2="540"/>
+			<line x1="1130" y1="540" x2="1120" y2="800"/>
+			<line x1="90" y1="780" x2="340" y2="820"/>
+			<line x1="340" y1="820" x2="600" y2="858"/>
+			<line x1="600" y1="858" x2="860" y2="830"/>
+			<line x1="860" y1="830" x2="1120" y2="800"/>
+			<line x1="150" y1="300" x2="90" y2="780"/>
+			<line x1="330" y1="378" x2="90" y2="780"/>
+			<line x1="962" y1="70" x2="880" y2="418"/>
+		</g>
+		<g>
+			<circle cx="92" cy="116" r="4" fill="rgba(120,180,220,0.5)"/>
+			<circle cx="240" cy="62" r="3" fill="rgba(255,255,255,0.35)"/>
+			<circle cx="640" cy="66" r="3" fill="rgba(255,255,255,0.3)"/>
+			<circle cx="962" cy="70" r="3" fill="rgba(255,255,255,0.3)"/>
+			<circle cx="1110" cy="140" r="4" fill="rgba(120,180,220,0.45)"/>
+			<circle cx="150" cy="300" r="3" fill="rgba(255,255,255,0.25)"/>
+			<circle cx="330" cy="378" r="4" fill="rgba(90,160,210,0.5)"/>
+			<circle cx="880" cy="418" r="3" fill="rgba(255,255,255,0.25)"/>
+			<circle cx="1130" cy="540" r="4" fill="rgba(90,160,210,0.5)"/>
+			<circle cx="90" cy="780" r="4" fill="rgba(90,160,210,0.6)"/>
+			<circle cx="340" cy="820" r="3" fill="rgba(255,255,255,0.3)"/>
+			<circle cx="860" cy="830" r="4" fill="rgba(90,160,210,0.5)"/>
+			<circle cx="1120" cy="800" r="3" fill="rgba(255,255,255,0.3)"/>
+		</g>
+	</svg>
+
+	<div class="stack">
+		<!-- Logo: "N" stilizzato a nodi -->
+		<svg class="logo" width="360" height="360" viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+			<rect x="0" y="0" width="360" height="360" rx="72" fill="#ffffff"/>
+			<g stroke="#175f96" stroke-width="26" stroke-linecap="round">
+				<line x1="88" y1="70" x2="88" y2="298"/>
+				<line x1="272" y1="70" x2="272" y2="298"/>
+				<line x1="96" y1="88" x2="264" y2="282"/>
+			</g>
+			<g fill="#41b7ec">
+				<circle cx="88" cy="66" r="26"/>
+				<circle cx="272" cy="66" r="26"/>
+				<circle cx="88" cy="182" r="20"/>
+				<circle cx="272" cy="182" r="20"/>
+				<circle cx="88" cy="296" r="26"/>
+				<circle cx="272" cy="296" r="26"/>
+			</g>
+		</svg>
+
+		<h1>Nexus Commerce</h1>
+		<p class="subtitle">Tema WooCommerce leggero, veloce e accessibile</p>
+
+		<div class="badges">
+			<span class="badge">Elementor Pro</span>
+			<span class="badge">WooCommerce</span>
+			<span class="badge">WCAG 2.1 AA</span>
+			<span class="badge">GDPR-ready</span>
+		</div>
+
+		<div class="version">v__NXC_VERSION__</div>
+	</div>
+</body>
+</html>
