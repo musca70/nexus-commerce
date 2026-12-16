@@ -324,14 +324,46 @@ function nxc_generate_privacy_policy_html(): string {
 		. '<li>' . esc_html__( 'Google (Analytics, Maps) e Meta (Facebook/Instagram), solo previo consenso alle categorie corrispondenti.', 'nexus-commerce' ) . '</li>'
 		. '</ul>';
 
-	$html .= '<h2>' . esc_html__( '6. Conservazione dei dati', 'nexus-commerce' ) . '</h2>';
+	// Sezione 6: trasferimenti extra-UE. Citiamo solo i servizi realmente
+	// configurati nel tab Tracking, per non dichiarare trasferimenti inutili.
+	$tracking = function_exists( 'nxc_tracking_get_settings' ) ? nxc_tracking_get_settings() : array();
+	$extra_eu_services = array();
+	if ( '' !== trim( (string) ( $tracking['ga4_measurement_id'] ?? '' ) ) ) {
+		$extra_eu_services[] = 'Google Analytics (Google LLC, USA)';
+	}
+	if ( '' !== trim( (string) ( $tracking['meta_pixel_id'] ?? '' ) ) ) {
+		$extra_eu_services[] = 'Meta Pixel / Facebook (Meta Platforms, Inc., USA)';
+	}
+	if ( '' !== trim( (string) ( $tracking['google_ads_conversion_id'] ?? '' ) ) ) {
+		$extra_eu_services[] = 'Google Ads (Google LLC, USA)';
+	}
+
+	$html .= '<h2>' . esc_html__( '6. Trasferimento dei dati verso paesi terzi', 'nexus-commerce' ) . '</h2>';
+	if ( $extra_eu_services ) {
+		$html .= '<p>' . esc_html__( 'Alcuni dei servizi utilizzati da questo sito hanno sede fuori dall\'Unione Europea e comportano un trasferimento dei dati personali verso paesi terzi (artt. 44-49 GDPR):', 'nexus-commerce' ) . '</p>';
+		$html .= '<ul>';
+		foreach ( $extra_eu_services as $svc ) {
+			$html .= '<li>' . esc_html( $svc ) . '</li>';
+		}
+		$html .= '</ul>';
+		$html .= '<p>' . esc_html__( 'Tali trasferimenti sono garantiti da: (i) le Clausole Contrattuali Standard adottate dalla Commissione europea (decisione 2021/914), incluse nei Data Processing Agreement dei fornitori; (ii) per i trasferimenti verso gli Stati Uniti, l\'adesione dei fornitore al EU-U.S. Data Privacy Framework o a frameworks equivalenti. I dati non vengono ulteriormente trasferiti o accessibile da autorità pubbliche di paesi terzi se non nei limiti di legge.', 'nexus-commerce' ) . '</p>';
+	} else {
+		$html .= '<p>' . esc_html__( 'I dati personali trattati tramite questo sito sono prevalentemente trattati all\'interno dell\'Unione Europea. Qualora vengano attivati servizi di tracciamento o analisi con server extra-UE (es. Google Analytics, Meta Pixel), la presente sezione sarà aggiornata a indicare i trasferimenti verso paesi terzi e le garanzie adottate (Clausole Contrattuali Standard, art. 46 GDPR).', 'nexus-commerce' ) . '</p>';
+	}
+	$html .= '<p>' . sprintf(
+		/* translators: %s: URL della Cookie Policy. */
+		esc_html__( 'Per l\'elenco dei cookie impostati da questi servizi consultate la %s.', 'nexus-commerce' ),
+		'<a href="' . $cookie_url . '">' . esc_html__( 'Cookie Policy', 'nexus-commerce' ) . '</a>'
+	) . '</p>';
+
+	$html .= '<h2>' . esc_html__( '7. Conservazione dei dati', 'nexus-commerce' ) . '</h2>';
 	$html .= '<p>' . sprintf(
 		/* translators: %s: mesi di conservazione del registro consensi. */
 		esc_html__( 'I dati di ordine sono conservati per gli adempimenti fiscali di legge (10 anni). Il registro dei consensi cookie è conservato per %s mesi e poi eliminato automaticamente.', 'nexus-commerce' ),
 		esc_html( (string) $retention )
 	) . '</p>';
 
-	$html .= '<h2>' . esc_html__( '7. Diritti dell\'interessato', 'nexus-commerce' ) . '</h2>';
+	$html .= '<h2>' . esc_html__( '8. Diritti dell\'interessato', 'nexus-commerce' ) . '</h2>';
 	$html .= '<ul>'
 		. '<li>' . esc_html__( 'Accesso, rettifica, cancellazione, limitazione e portabilità dei dati (artt. 15-20 GDPR).', 'nexus-commerce' ) . '</li>'
 		. '<li>' . esc_html__( 'Opposizione al trattamento e revoca del consenso in qualsiasi momento (artt. 7.3 e 21 GDPR): è sempre possibile modificare le preferenze cookie dal banner o dal link "Gestisci cookie".', 'nexus-commerce' ) . '</li>'
@@ -343,7 +375,7 @@ function nxc_generate_privacy_policy_html(): string {
 		'' !== $settings['email'] ? '<a href="mailto:' . esc_attr( $settings['email'] ) . '">' . esc_html( $settings['email'] ) . '</a>' : esc_html__( 'l\'indirizzo email indicato sopra', 'nexus-commerce' )
 	) . '</p>';
 
-	$html .= '<h2>' . esc_html__( '8. Modifiche alla presente policy', 'nexus-commerce' ) . '</h2>';
+	$html .= '<h2>' . esc_html__( '9. Modifiche alla presente policy', 'nexus-commerce' ) . '</h2>';
 	$html .= '<p>' . esc_html__( 'La presente policy può essere soggetta a modifiche. La versione vigente è quella pubblicata su questa pagina; il banner cookie segnala automaticamente le modifiche rilevanti alla versione accettata.', 'nexus-commerce' ) . '</p>';
 
 	return $html;
