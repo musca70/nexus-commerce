@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // dall'header evita il drift già osservato in passato (1.0.0 qui vs 1.1.0 lì).
 // Bump obbligatorio a ogni fix/feature release (vedi PROJECT_RULES 10.8).
 $nxc_theme_version = wp_get_theme()->get( 'Version' );
-define( 'NXC_VERSION', $nxc_theme_version ? $nxc_theme_version : '1.2.1' );
+define( 'NXC_VERSION', $nxc_theme_version ? $nxc_theme_version : '1.3.0' );
 define( 'NXC_DIR', get_template_directory() );
 define( 'NXC_URI', get_template_directory_uri() );
 

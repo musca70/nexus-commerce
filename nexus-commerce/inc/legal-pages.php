@@ -1,7 +1,7 @@
 <?php
 /**
- * Nexus Commerce — Pagine legali GDPR: Privacy Policy, Cookie Policy e
- * Condizioni di Vendita generate dall'admin in base a:
+ * Nexus Commerce — Pagine legali GDPR: Privacy Policy, Cookie Policy,
+ * Condizioni di Vendita e Rimborso/Reso generate dall'admin in base a:
  *
  * - dati aziendali (option nxc_legal_settings + fallback dal tab Generale);
  * - categorie cookie del CMP (nxc_cmp_category_labels) e registro cookie
@@ -60,6 +60,10 @@ function nxc_legal_get_defaults(): array {
 		'privacy_title'    => __( 'Privacy Policy', 'nexus-commerce' ),
 		'cookie_title'     => __( 'Cookie Policy', 'nexus-commerce' ),
 		'terms_title'      => __( 'Condizioni di Vendita', 'nexus-commerce' ),
+		'refund_title'     => __( 'Rimborso e Reso', 'nexus-commerce' ),
+		'returns_enabled'  => 0,
+		'returns_days'     => 14,
+		'returns_note'     => '',
 		'page_status'      => 'publish', // publish | draft
 		'retention_months' => 24,
 	);
@@ -91,7 +95,7 @@ function nxc_sanitize_legal_settings( $input ): array {
 	$defaults = nxc_legal_get_defaults();
 	$clean    = array();
 
-	$text_fields = array( 'legal_name', 'vat_number', 'pec', 'address', 'city', 'zip', 'country', 'phone', 'dpo_email', 'privacy_title', 'cookie_title', 'terms_title' );
+	$text_fields = array( 'legal_name', 'vat_number', 'pec', 'address', 'city', 'zip', 'country', 'phone', 'dpo_email', 'privacy_title', 'cookie_title', 'terms_title', 'refund_title', 'returns_note' );
 	foreach ( $text_fields as $field ) {
 		$clean[ $field ] = isset( $input[ $field ] ) ? sanitize_text_field( $input[ $field ] ) : $defaults[ $field ];
 	}
@@ -99,6 +103,8 @@ function nxc_sanitize_legal_settings( $input ): array {
 	$clean['email']         = isset( $input['email'] ) ? sanitize_email( $input['email'] ) : $defaults['email'];
 	$clean['page_status']   = ( isset( $input['page_status'] ) && 'draft' === $input['page_status'] ) ? 'draft' : 'publish';
 	$clean['retention_months'] = isset( $input['retention_months'] ) ? max( 0, min( 120, absint( $input['retention_months'] ) ) ) : $defaults['retention_months'];
+	$clean['returns_enabled']  = empty( $input['returns_enabled'] ) ? 0 : 1;
+	$clean['returns_days']     = isset( $input['returns_days'] ) ? max( 1, min( 60, absint( $input['returns_days'] ) ) ) : $defaults['returns_days'];
 
 	return $clean;
 }
@@ -144,6 +150,7 @@ function nxc_legal_page_option_map(): array {
 		'privacy' => 'nxc_privacy_page_id',
 		'cookie'  => 'nxc_cookie_page_id',
 		'terms'   => 'nxc_terms_page_id',
+		'refund'  => 'nxc_refund_page_id',
 	);
 }
 
@@ -155,7 +162,7 @@ function nxc_legal_page_option_map(): array {
  * generata restituisce stringa vuota: chi stampa i link (banner, footer nav,
  * shortcode) deve ometterli invece di puntare alla home.
  *
- * @param string $type privacy | cookie | terms.
+ * @param string $type privacy | cookie | terms | refund.
  * @return string
  */
 function nxc_get_legal_page_url( string $type ): string {
@@ -276,7 +283,7 @@ function nxc_legal_cookie_table_for_category( string $cat_key ): string {
  * anchor se la pagina esiste, testo semplice se non è stata generata
  * (evita href="" che ricaricano la pagina corrente).
  *
- * @param string $type  privacy | cookie | terms.
+ * @param string $type  privacy | cookie | terms | refund.
  * @param string $label Etichetta del link.
  * @return string HTML già escaped.
  */
@@ -516,7 +523,7 @@ function nxc_generate_terms_html(): string {
 /**
  * Crea o aggiorna la pagina WordPress di un tipo legale.
  *
- * @param string $type privacy | cookie | terms.
+ * @param string $type privacy | cookie | terms | refund.
  * @return int|WP_Error ID del post oppure WP_Error.
  */
 function nxc_legal_generate_page( string $type ) {
@@ -524,6 +531,7 @@ function nxc_legal_generate_page( string $type ) {
 		'privacy' => 'nxc_generate_privacy_policy_html',
 		'cookie'  => 'nxc_generate_cookie_policy_html',
 		'terms'   => 'nxc_generate_terms_html',
+		'refund'  => 'nxc_generate_refund_html',
 	);
 
 	if ( ! isset( $generators[ $type ] ) ) {
@@ -533,9 +541,10 @@ function nxc_legal_generate_page( string $type ) {
 	$settings = nxc_legal_get_settings();
 	$map      = nxc_legal_page_option_map();
 
-	$title = (string) $settings[ $type . '_title' ];
+	$defaults = nxc_legal_get_defaults();
+	$title    = (string) $settings[ $type . '_title' ];
 	if ( '' === trim( $title ) ) {
-		$title = 'privacy' === $type ? __( 'Privacy Policy', 'nexus-commerce' ) : ( 'cookie' === $type ? __( 'Cookie Policy', 'nexus-commerce' ) : __( 'Condizioni di Vendita', 'nexus-commerce' ) );
+		$title = (string) $defaults[ $type . '_title' ];
 	}
 
 	$status = ( 'draft' === $settings['page_status'] ) ? 'draft' : 'publish';
@@ -568,6 +577,139 @@ function nxc_legal_generate_page( string $type ) {
 	update_option( $map[ $type ], (int) $result );
 
 	return (int) $result;
+}
+
+/**
+ * Genera l'HTML della pagina "Rimborso e Reso" (diritto di recesso).
+ *
+ * Allineata al Codice del Consumo (D.Lgs. 206/2005, artt. 52-59) e al
+ * modello di ripensamento della Decisione di esecuzione (UE) 2014/312/EU.
+ * Per la risoluzione stragiudiziale riflette lo stato normativo vigente:
+ * la piattaforma ODR europea è stata dismessa il 20 luglio 2025 (Regolamento
+ * (UE) 2024/3228), quindi NON va linkata; si cita l'elenco degli organismi
+ * pubblicato dalla Commissione europea.
+ *
+ * @return string
+ */
+function nxc_generate_refund_html(): string {
+	$settings = nxc_legal_get_settings();
+	$c        = nxc_legal_company_data();
+	$date     = esc_html( wp_date( get_option( 'date_format' ) ) );
+
+	$html  = '<h1>' . esc_html( $settings['refund_title'] ) . '</h1>';
+	$html .= nxc_legal_generated_note();
+	$html .= '<p><em>' . sprintf( esc_html__( 'Ultimo aggiornamento: %s', 'nexus-commerce' ), $date ) . '</em></p>';
+
+	$html .= '<p>' . esc_html__( 'Questa pagina descrive come esercitare il diritto di recesso, come funzionano il rimborso e la restituzione dei beni acquistati online, ai sensi del Codice del Consumo (D.Lgs. 206/2005, artt. 52 e seguenti) e della Direttiva 2011/83/UE sui diritti dei consumatori nei contratti a distanza.', 'nexus-commerce' ) . '</p>';
+
+	$html .= '<h2>' . esc_html__( '1. Diritto di recesso', 'nexus-commerce' ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'Hai il diritto di recedere dal contratto, senza necessità di fornire giustificazioni e senza penalità, entro quattordici giorni dal giorno in cui tu o un terzo da te designato (diverso dal vettore) abbiamo ricevuto i beni (art. 52 del Codice del Consumo).', 'nexus-commerce' ) . '</p>';
+	$html .= '<p>' . esc_html__( 'Per i contratti di servizi il termine di quattordici giorni decorre dalla conclusione del contratto; se acquisti più beni consegnati in momenti diversi, dal ricevimento dell\'ultimo bene; per i contratti con prestazioni periodiche o di durata indeterminata, dalla conclusione del contratto.', 'nexus-commerce' ) . '</p>';
+
+	$html .= '<h2>' . esc_html__( '2. Come esercitare il diritto di recesso', 'nexus-commerce' ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'Per esercitare il diritto di recesso devi comunicare la tua decisione al Venditore mediante una dichiarazione esplicita (ad esempio una lettera, un\'email o una PEC). In fondo a questa pagina trovi un modello di recesso, ma il suo uso non è obbligatorio: è valida qualsiasi dichiarazione con cui manifesti in modo chiaro la tua decisione di recedere.', 'nexus-commerce' ) . '</p>';
+
+	// Recapiti del venditore per la comunicazione di recesso.
+	$contact_lines = array();
+	if ( '' !== $c['name'] ) {
+		$contact_lines[] = esc_html( $c['name'] );
+	}
+	if ( '' !== $c['address'] ) {
+		$contact_lines[] = esc_html( $c['address'] );
+	}
+	$city_line = trim( esc_html( $c['zip'] . ' ' . $c['city'] ) );
+	if ( '' !== $city_line ) {
+		$contact_lines[] = $city_line;
+	}
+	if ( '' !== $c['country'] ) {
+		$contact_lines[] = esc_html( $c['country'] );
+	}
+	if ( '' !== $c['pec'] ) {
+		$contact_lines[] = sprintf( esc_html__( 'PEC: %s', 'nexus-commerce' ), esc_html( $c['pec'] ) );
+	}
+	if ( '' !== $c['email'] ) {
+		$contact_lines[] = sprintf( esc_html__( 'Email: %s', 'nexus-commerce' ), esc_html( $c['email'] ) );
+	}
+	if ( '' !== $c['phone'] ) {
+		$contact_lines[] = sprintf( esc_html__( 'Telefono: %s', 'nexus-commerce' ), esc_html( $c['phone'] ) );
+	}
+	if ( $contact_lines ) {
+		$html .= '<p>' . esc_html__( 'La comunicazione può essere inviata ai seguenti recapiti:', 'nexus-commerce' ) . '</p>';
+		$html .= '<p>' . implode( '<br>', $contact_lines ) . '</p>';
+	}
+
+	$html .= '<h2>' . esc_html__( '3. Restituzione dei beni', 'nexus-commerce' ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'In caso di recesso devi restituire i beni al Venditore senza alcun ritardo ingiustificato e comunque entro quattordici giorni dalla data di comunicazione della tua decisione di recedere (art. 55 del Codice del Consumo).', 'nexus-commerce' ) . '</p>';
+	$html .= '<p>' . esc_html__( 'Le spese dirette di restituzione sono a tuo carico se il Venditore ne ha informato preventivamente; in caso contrario sono a suo carico. Il Venditore può trattenere il rimborso fino a quando non ha ricevuto la restituzione dei beni o non hai fornito una prova dell\'avvenuta restituzione, scegliendo il metodo di prova più celere a seconda del caso.', 'nexus-commerce' ) . '</p>';
+
+	$html .= '<h2>' . esc_html__( '4. Rimborso', 'nexus-commerce' ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'Il Venditore rimborsa tutti i pagamenti ricevuti, comprese le spese di consegna iniziale, entro quattordici giorni dal giorno in cui ha ricevuto la comunicazione della tua decisione di recedere (art. 54 del Codice del Consumo).', 'nexus-commerce' ) . '</p>';
+	$html .= '<p>' . esc_html__( 'Il rimborso è effettuato tramite lo stesso metodo di pagamento utilizzato per l\'acquisto originario, salvo espressa diversa convenzione tra te e il Venditore; in ogni caso non possono essere addebitate commissioni.', 'nexus-commerce' ) . '</p>';
+	$html .= '<p>' . esc_html__( 'Se per il trasporto avevi scelto un metodo di consegna diverso dal più economico tra quelli offerti dal Venditore, il rimborso comprende soltanto il costo della consegna standard più economica.', 'nexus-commerce' ) . '</p>';
+
+	$html .= '<h2>' . esc_html__( '5. Diminuzione di valore dei beni', 'nexus-commerce' ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'In caso di recesso puoi manipolare i beni soltanto nella misura e con l\'attenzione necessarie per stabilirne la natura, le caratteristiche e il funzionamento. Per ogni ulteriore manipolazione che riduce il valore del bene sei tenuto a un risarcimento proporzionale (art. 57 del Codice del Consumo).', 'nexus-commerce' ) . '</p>';
+
+	$html .= '<h2>' . esc_html__( '6. Eccezioni al diritto di recesso', 'nexus-commerce' ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'Il diritto di recesso non si applica, in particolare, ai seguenti casi previsti dall\'art. 59 del Codice del Consumo:', 'nexus-commerce' ) . '</p>';
+	$html .= '<ul>';
+	$html .= '<li>' . esc_html__( 'beni realizzati secondo le tue specifiche o chiaramente personalizzati;', 'nexus-commerce' ) . '</li>';
+	$html .= '<li>' . esc_html__( 'beni sigillati non idonei alla restituzione per motivi di tutela della salute o di protezione dell\'igiene, una volta sbloccata la chiusura sigillata;', 'nexus-commerce' ) . '</li>';
+	$html .= '<li>' . esc_html__( 'beni sigillati audio-video o di software informatico, una volta sbloccata la chiusura sigillata;', 'nexus-commerce' ) . '</li>';
+	$html .= '<li>' . esc_html__( 'giornali, periodici o riviste, esclusi gli abbonamenti;', 'nexus-commerce' ) . '</li>';
+	$html .= '<li>' . esc_html__( 'beni che, per loro natura, possono deteriorarsi o scadere rapidamente;', 'nexus-commerce' ) . '</li>';
+	$html .= '<li>' . esc_html__( 'beni il cui prezzo può essere soggetto a fluttuazioni del mercato finanziario che il Venditore non è in grado di controllare;', 'nexus-commerce' ) . '</li>';
+	$html .= '<li>' . esc_html__( 'servizi di alloggio, di trasporto, di ristorazione o di svago, quando il contratto prevede date o prestazioni di calendario specifiche.', 'nexus-commerce' ) . '</li>';
+	$html .= '</ul>';
+
+	$html .= '<h2>' . esc_html__( '7. Contenuti digitali', 'nexus-commerce' ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'Per i contenuti digitali non forniti su un supporto materiale hai il diritto di recedere entro quattordici giorni dalla conclusione del contratto; il diritto di recesso si estingue se l\'esecuzione del contratto inizia con il tuo consenso preventivo esplicito e con la tua presa d\'atto di perdere il diritto di recesso (art. 58 del Codice del Consumo).', 'nexus-commerce' ) . '</p>';
+
+	// Numerazione dinamica delle sezioni successive alla 7.
+	$section = 8;
+
+	// Resi volontari: sezione commerciale FACOLTATIVA (opt-in dall'admin).
+	if ( ! empty( $settings['returns_enabled'] ) ) {
+		$html .= '<h2>' . sprintf( esc_html__( '%d. Resi volontari del negozio', 'nexus-commerce' ), $section ) . '</h2>';
+		$html .= '<p>' . sprintf(
+			esc_html__( 'Oltre al diritto di recesso previsto dalla legge, il Venditore accetta la restituzione dei beni per resi volontari entro %d giorni dalla consegna. Per avviare il reso contatta il Venditore ai recapiti indicati in questa pagina.', 'nexus-commerce' ),
+			(int) $settings['returns_days']
+		) . '</p>';
+		if ( '' !== trim( (string) $settings['returns_note'] ) ) {
+			$html .= '<p>' . esc_html( $settings['returns_note'] ) . '</p>';
+		}
+		$section++;
+	}
+
+	$html .= '<h2>' . sprintf( esc_html__( '%d. Risoluzione stragiudiziale delle controversie', 'nexus-commerce' ), $section ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'In caso di controversia relativa a un contratto concluso a distanza puoi chiedere l\'ausilio degli organismi di risoluzione stragiudiziale delle controversie dei consumatori (ADR) attivi nel Paese dell\'Unione Europea in cui risiedi. Si ricorda che la piattaforma europea ODR per la risoluzione online delle controversie è stata dismessa il 20 luglio 2025 (Regolamento (UE) 2024/3228): l\'elenco aggiornato degli organismi di risoluzione delle controversie è pubblicato dalla Commissione europea all\'indirizzo', 'nexus-commerce' )
+		. ' <a href="' . esc_url( 'https://consumer-redress.ec.europa.eu/dispute-resolution-bodies' ) . '" rel="noopener" target="_blank">consumer-redress.ec.europa.eu</a>.</p>';
+	$html .= '<p>' . esc_html__( 'Puoi inoltre rivolgerti gratuitamente ai Centri Europei dei Consumatori (Rete ECC) del tuo Paese per ricevere informazioni e assistenza nella risoluzione delle controversie transfrontaliere.', 'nexus-commerce' ) . '</p>';
+
+	$vendor_label = '' !== $c['name'] ? $c['name'] : '[Venditore]';
+	$vendor_addr  = trim( implode( ', ', array_filter( array( $c['address'], trim( $c['zip'] . ' ' . $c['city'] ), $c['country'] ) ) ) );
+	$vendor_addr  = '' !== $vendor_addr ? $vendor_addr : '[indirizzo del venditore]';
+
+	$html .= '<h2>' . sprintf( esc_html__( '%d. Modello di recesso', 'nexus-commerce' ), $section + 1 ) . '</h2>';
+	$html .= '<p>' . esc_html__( 'Per esercitare il diritto di recesso puoi utilizzare il seguente modello, ispirato alla Decisione di esecuzione (UE) 2014/312/EU della Commissione:', 'nexus-commerce' ) . '</p>';
+	$html .= '<blockquote>'
+		. esc_html( sprintf( __( 'Spett.le %1$s, sede legale %2$s', 'nexus-commerce' ), $vendor_label, $vendor_addr ) ) . '<br><br>'
+		. esc_html__( 'Oggetto: comunicazione di recesso dal contratto', 'nexus-commerce' ) . '<br><br>'
+		. esc_html__( 'Il/La sottoscritto/a [nome e cognome] comunico la decisione di recedere dal contratto di vendita / di fornitura di servizi relativo a [descrizione dei beni o del servizio], acquistato/a il [data] e ricevuto/a il [data].', 'nexus-commerce' ) . '<br><br>'
+		. esc_html__( 'Nome e cognome del consumatore: [•]', 'nexus-commerce' ) . '<br>'
+		. esc_html__( 'Indirizzo del consumatore: [•]', 'nexus-commerce' ) . '<br>'
+		. esc_html__( 'Data: [•]', 'nexus-commerce' ) . '<br>'
+		. esc_html__( 'Firma (solo in caso di lettera cartacea): [•]', 'nexus-commerce' )
+		. '</blockquote>';
+
+	$html .= '<p>' . sprintf(
+		/* translators: 1: link privacy policy, 2: link condizioni di vendita. */
+		esc_html__( 'Per il trattamento dei tuoi dati personali consulta la %1$s; per le regole generali dell\'acquisto consulta le %2$s.', 'nexus-commerce' ),
+		nxc_legal_doc_link( 'privacy', __( 'Privacy Policy', 'nexus-commerce' ) ),
+		nxc_legal_doc_link( 'terms', __( 'Condizioni di Vendita', 'nexus-commerce' ) )
+	) . '</p>';
+
+	return $html;
 }
 
 /**
@@ -711,7 +853,7 @@ function nxc_render_legal_pages_admin_page(): void {
 		<?php echo $notice; ?>
 
 		<h2><?php esc_html_e( 'Dati aziendali per i documenti legali', 'nexus-commerce' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Questi dati alimentano Privacy Policy, Cookie Policy e Condizioni di Vendita. Se vuoti, ricadono sui campi "Generale & Brand" del pannello Nexus.', 'nexus-commerce' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Questi dati alimentano Privacy Policy, Cookie Policy, Condizioni di Vendita e Rimborso e Reso. Se vuoti, ricadono sui campi "Generale & Brand" del pannello Nexus.', 'nexus-commerce' ); ?></p>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'nxc_legal_group' ); ?>
 			<table class="form-table" role="presentation">
@@ -738,6 +880,7 @@ function nxc_render_legal_pages_admin_page(): void {
 					nxc_render_legal_field( array( 'id' => 'privacy_title', 'title' => __( 'Titolo pagina Privacy', 'nexus-commerce' ), 'label' => '' ) );
 					nxc_render_legal_field( array( 'id' => 'cookie_title', 'title' => __( 'Titolo pagina Cookie Policy', 'nexus-commerce' ), 'label' => '' ) );
 					nxc_render_legal_field( array( 'id' => 'terms_title', 'title' => __( 'Titolo pagina Condizioni di Vendita', 'nexus-commerce' ), 'label' => '' ) );
+					nxc_render_legal_field( array( 'id' => 'refund_title', 'title' => __( 'Titolo pagina Rimborso e Reso', 'nexus-commerce' ), 'label' => '' ) );
 					?>
 					<tr>
 						<th scope="row"><label for="nxc-legal-page_status"><?php esc_html_e( 'Stato delle pagine', 'nexus-commerce' ); ?></label></th>
@@ -751,7 +894,37 @@ function nxc_render_legal_pages_admin_page(): void {
 				</tbody>
 			</table>
 
-			<h2><?php esc_html_e( 'Conservazione registro consensi', 'nexus-commerce' ); ?></h2>
+			<h2><?php esc_html_e( 'Resi volontari (facoltativo)', 'nexus-commerce' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Aggiunge alla pagina "Rimborso e Reso" una sezione con la politica commerciale di resi del negozio, oltre al diritto di recesso di legge.', 'nexus-commerce' ); ?></p>
+		<table class="form-table" role="presentation">
+			<tbody>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Abilita resi volontari', 'nexus-commerce' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="nxc_legal_settings[returns_enabled]" value="1" <?php checked( ! empty( $settings['returns_enabled'] ) ); ?> />
+							<?php esc_html_e( 'Mostra la sezione "Resi volontari" nella pagina Rimborso e Reso', 'nexus-commerce' ); ?>
+						</label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="nxc-legal-returns_days"><?php esc_html_e( 'Giorni per il reso volontario', 'nexus-commerce' ); ?></label></th>
+					<td>
+						<input type="number" min="1" max="60" id="nxc-legal-returns_days" name="nxc_legal_settings[returns_days]" value="<?php echo esc_attr( (string) $settings['returns_days'] ); ?>" />
+						<p class="description"><?php esc_html_e( 'Giorni dalla consegna entro cui il negozio accetta resi volontari (1-60).', 'nexus-commerce' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="nxc-legal-returns_note"><?php esc_html_e( 'Note sulla procedura di reso', 'nexus-commerce' ); ?></label></th>
+					<td>
+						<input type="text" class="large-text" id="nxc-legal-returns_note" name="nxc_legal_settings[returns_note]" value="<?php echo esc_attr( (string) $settings['returns_note'] ); ?>" />
+						<p class="description"><?php esc_html_e( 'Testo facoltativo con la procedura di reso o chi sostiene le spese (es. "La spedizione di reso è a carico del cliente").', 'nexus-commerce' ); ?></p>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<h2><?php esc_html_e( 'Conservazione registro consensi', 'nexus-commerce' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tbody>
 					<tr>
@@ -779,7 +952,7 @@ function nxc_render_legal_pages_admin_page(): void {
 			</thead>
 			<tbody>
 				<?php
-				foreach ( array( 'privacy', 'cookie', 'terms' ) as $type ) :
+				foreach ( array( 'privacy', 'cookie', 'terms', 'refund' ) as $type ) :
 					$id    = (int) get_option( $map[ $type ], 0 );
 					$exists = $id > 0 && 'page' === get_post_type( $id );
 					?>
@@ -865,6 +1038,7 @@ function nxc_legal_footer_nav(): string {
 		'privacy' => __( 'Privacy Policy', 'nexus-commerce' ),
 		'cookie'  => __( 'Cookie Policy', 'nexus-commerce' ),
 		'terms'   => __( 'Condizioni di Vendita', 'nexus-commerce' ),
+		'refund'  => __( 'Rimborso e Reso', 'nexus-commerce' ),
 	);
 
 	// Solo i link con una pagina effettivamente disponibile: se le pagine
