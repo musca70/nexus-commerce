@@ -417,7 +417,9 @@ function nxc_handle_cart_add_rest( $request ) {
 /**
  * Shortcode per visualizzare una barra di progresso per la spedizione gratuita.
  *
- * Attributi: threshold (minimo per spedizione gratis, default 0),
+ * Attributi: threshold (minimo per spedizione gratis; se omesso o <= 0 usa
+ *            l'opzione admin "Soglia Spedizione Gratuita" e in ultima analisi
+ *            una stima dal subtotale corrente),
  *            target_class (selettore del totale carrello, default .cart-subtotal bdi).
  *
  * Esempio: [nxc_free_shipping_bar threshold="99.00"]
@@ -428,17 +430,28 @@ function nxc_shortcode_free_shipping_bar( $atts ) {
 	}
 
 	$atts = shortcode_atts( array(
-		'threshold'    => '0',
+		'threshold'    => '',
 		'target_class' => '.cart-subtotal bdi',
 	), $atts, 'nxc_free_shipping_bar' );
 
-	$threshold = floatval( $atts['threshold'] );
+	// Priorità: attributo shortcode > opzione admin "Soglia Spedizione Gratuita".
+	$threshold = ( '' !== $atts['threshold'] ) ? floatval( $atts['threshold'] ) : 0.0;
 	if ( $threshold <= 0 ) {
-		// Se nessun threshold: stima ragionevole basata sul totale corrente.
-		$threshold = WC()->cart->get_subtotal() + 50;
+		$nxc_general = get_option( 'nxc_general_settings', array() );
+		$threshold   = ( is_array( $nxc_general ) && isset( $nxc_general['shipping_free_threshold'] ) )
+			? floatval( $nxc_general['shipping_free_threshold'] )
+			: 0.0;
+	}
+	if ( $threshold <= 0 ) {
+		// Nessun threshold configurato: stima ragionevole basata sul subtotale corrente.
+		// CONTESTO 'edit' OBBLIGATORIO: senza, get_subtotal() passa da wc_price() e
+		// restituisce HTML formattato (es. "1.234,56 €") — l'aritmetica su quella
+		// stringa corrompe il valore (vedi PROJECT_RULES 10.1).
+		$threshold = WC()->cart->get_subtotal( 'edit' ) + 50;
 	}
 
-	$subtotal  = floatval( WC()->cart->get_subtotal() );
+	// Sempre contesto 'edit' → float (mai la stringa HTML di wc_price()).
+	$subtotal = WC()->cart->get_subtotal( 'edit' );
 	$progress  = min( 100, ( $subtotal / $threshold ) * 100 );
 	$remaining = max( 0, $threshold - $subtotal );
 	$is_free   = $subtotal >= $threshold;

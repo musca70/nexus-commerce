@@ -635,9 +635,9 @@ function nxc_check_author_enum_blocked(): bool {
 function nxc_general_tab_fields_desc(): array {
     return array(
         'social_business_name'     => 'Ragione sociale legale della tua attività. Appare nello Schema JSON-LD Organization e nei dati strutturati del sito.',
-        'social_logo_url'          => 'URL diretto del logo aziendale (PNG, SVG o WebP, minimo 256×256 px). Usato nell\'Organization JSON-LD e nel footer del sito.',
-        'social_phone'             => 'Numero di telefono assistenza clienti (formato internazionale). Inserito nel ContactPoint JSON-LD e nel footer.',
-        'social_email'             => 'Email di assistenza clienti. Appare nel ContactPoint JSON-LD e nel footer del sito.',
+        'social_logo_url'          => 'URL diretto del logo aziendale (PNG, SVG o WebP, minimo 256×256 px). Usato nell\'Organization JSON-LD (fallback: logo del sito).',
+        'social_phone'             => 'Numero di telefono assistenza clienti (formato internazionale). Inserito nel ContactPoint JSON-LD.',
+        'social_email'             => 'Email di assistenza clienti. Appare nel ContactPoint JSON-LD.',
         'social_facebook'          => 'URL completo del profilo Facebook aziendale (es. https://facebook.com/tuonome). Usato nello schema sameAs JSON-LD.',
         'social_twitter'           => 'URL completo del profilo X/Twitter aziendale (es. https://twitter.com/tuonome). Usato nello schema sameAs JSON-LD.',
         'social_instagram'         => 'URL completo del profilo Instagram aziendale (es. https://instagram.com/tuonome). Usato nello schema sameAs JSON-LD.',

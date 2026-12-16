@@ -124,14 +124,51 @@ function nxc_build_schema() {
  * @return array Organization schema object.
  */
 function nxc_schema_organization() {
-    $name  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-    $logo  = get_theme_mod( 'custom_logo' );
-    $logo  = $logo ? wp_get_attachment_image_url( $logo, 'full' ) : '';
+    // Campi admin "Brand & Informazioni Aziendali" (option nxc_general_settings):
+    // ragione sociale → name, logo URL → logo, telefono/email → ContactPoint.
+    $general = get_option( 'nxc_general_settings', array() );
+    if ( ! is_array( $general ) ) {
+        $general = array();
+    }
+
+    $name = isset( $general['social_business_name'] ) ? trim( (string) $general['social_business_name'] ) : '';
+    if ( '' === $name ) {
+        $name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+    }
+
+    $logo = isset( $general['social_logo_url'] ) ? trim( (string) $general['social_logo_url'] ) : '';
+    if ( '' === $logo ) {
+        $logo_id = get_theme_mod( 'custom_logo' );
+        $logo    = $logo_id ? wp_get_attachment_image_url( $logo_id, 'full' ) : '';
+    }
 
     // Fallback: site icon or home URL.
     if ( ! $logo ) {
         $icon_id = get_theme_mod( 'site_icon' );
         $logo    = $icon_id ? wp_get_attachment_image_url( $icon_id, 'full' ) : esc_url( home_url( '/' ) );
+    }
+
+    $contact = array(
+        '@type'          => 'ContactPoint',
+        'contactType'    => 'customer service',
+        'url'            => esc_url( home_url( '/contact/' ) ),
+        'availableLanguage' => array(
+            array(
+                '@type'       => 'Language',
+                'name'        => esc_html__( 'Italian', 'nexus-commerce' ),
+                'alternateName' => 'it',
+            ),
+        ),
+    );
+
+    // Telefono/email assistenza (già sanitizzati in fase di salvataggio).
+    $phone = isset( $general['social_phone'] ) ? trim( (string) $general['social_phone'] ) : '';
+    $email = isset( $general['social_email'] ) ? trim( (string) $general['social_email'] ) : '';
+    if ( '' !== $phone ) {
+        $contact['telephone'] = $phone;
+    }
+    if ( '' !== $email ) {
+        $contact['email'] = $email;
     }
 
     $org = array(
@@ -141,20 +178,7 @@ function nxc_schema_organization() {
         'url'         => esc_url( home_url( '/' ) ),
         'logo'        => esc_url( $logo ),
         'sameAs'      => nxc_get_social_profiles(),
-        'contactPoint' => array(
-            array(
-                '@type'          => 'ContactPoint',
-                'contactType'    => 'customer service',
-                'url'            => esc_url( home_url( '/contact/' ) ),
-                'availableLanguage' => array(
-                    array(
-                        '@type'       => 'Language',
-                        'name'        => esc_html__( 'Italian', 'nexus-commerce' ),
-                        'alternateName' => 'it',
-                    ),
-                ),
-            ),
-        ),
+        'contactPoint' => array( $contact ),
     );
 
     return $org;
@@ -168,16 +192,22 @@ function nxc_schema_organization() {
 function nxc_get_social_profiles() {
     $profiles = array();
 
-    $fields = array(
-        'facebook' => 'https://facebook.com/',
-        'twitter'  => 'https://twitter.com/',
-        'instagram'=> 'https://instagram.com/',
-        'linkedin' => 'https://linkedin.com/company/',
-        'youtube'  => 'https://youtube.com/',
-    );
+    // Fonte autoritativa: campi admin "Brand & Informazioni Aziendali"
+    // (option nxc_general_settings, chiavi social_facebook, social_twitter, ...).
+    $general = get_option( 'nxc_general_settings', array() );
+    if ( ! is_array( $general ) ) {
+        $general = array();
+    }
 
-    foreach ( $fields as $key => $prefix ) {
-        $url = get_theme_mod( 'nxc_social_' . $key, '' );
+    $fields = array( 'facebook', 'twitter', 'instagram', 'linkedin', 'youtube' );
+
+    foreach ( $fields as $key ) {
+        $url = isset( $general[ 'social_' . $key ] ) ? trim( (string) $general[ 'social_' . $key ] ) : '';
+        // Fallback retrocompatibilità: theme mod omonimo (mai popolato dall'admin,
+        // ma impostabile via codice da installazioni esistenti).
+        if ( '' === $url ) {
+            $url = (string) get_theme_mod( 'nxc_social_' . $key, '' );
+        }
         if ( $url ) {
             $profiles[] = esc_url( $url );
         }
