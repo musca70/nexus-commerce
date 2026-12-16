@@ -55,6 +55,7 @@ function nxc_enqueue_admin_options_css(): void {
         'nexus-commerce_page_nxc-newsletter',
         'nexus-commerce_page_nxc-abandoned-carts',
         'nexus-commerce_page_nxc-store-analytics',
+        'nexus-commerce_page_nxc-legal-pages',
     );
 
     if ( ! in_array( $screen->id, $screen_ids, true ) ) {

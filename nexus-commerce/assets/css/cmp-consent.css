@@ -486,3 +486,171 @@
 		transition: none;
 	}
 }
+
+/* ── Disclosure cookie per categoria ── */
+.nxc-cmp-cookies-toggle {
+	display: inline-block;
+	margin: 0 0 12px;
+	padding: 4px 0;
+	background: none;
+	border: none;
+	color: var(--nxc-cmp-color-accent);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	text-decoration: underline;
+}
+
+.nxc-cmp-cookies-toggle:hover,
+.nxc-cmp-cookies-toggle:focus {
+	color: var(--nxc-cmp-color-primary-hover);
+}
+
+.nxc-cmp-cookies {
+	margin: 0 0 16px;
+	overflow-x: auto;
+}
+
+.nxc-cmp-cookies__table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+	text-align: left;
+}
+
+.nxc-cmp-cookies__table th,
+.nxc-cmp-cookies__table td {
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--nxc-cmp-color-border);
+	vertical-align: top;
+}
+
+.nxc-cmp-cookies__table th {
+	font-weight: 700;
+	color: var(--nxc-cmp-color-text-muted);
+	text-transform: uppercase;
+	font-size: 11px;
+	letter-spacing: 0.02em;
+}
+
+.nxc-cmp-cookies__table code {
+	font-size: 11px;
+	background: rgba(0, 0, 0, 0.06);
+	padding: 1px 4px;
+	border-radius: 3px;
+}
+
+.nxc-cmp-banner--dark .nxc-cmp-cookies__table code {
+	background: rgba(255, 255, 255, 0.12);
+}
+
+.nxc-cmp-cookie-note {
+	display: block;
+	margin-top: 2px;
+	color: var(--nxc-cmp-color-text-muted);
+	font-style: italic;
+}
+
+/* ── Badge di stato cookie ── */
+.nxc-cmp-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.nxc-cmp-badge--active {
+	background: #e5f6e9;
+	color: #1c7a33;
+}
+
+.nxc-cmp-badge--pending {
+	background: #fdf3d7;
+	color: #8a6d1a;
+}
+
+.nxc-cmp-badge--not-configured {
+	background: #eceef0;
+	color: #50575e;
+}
+
+.nxc-cmp-banner--dark .nxc-cmp-badge--active {
+	background: rgba(70, 180, 80, 0.25);
+	color: #7fd99a;
+}
+
+.nxc-cmp-banner--dark .nxc-cmp-badge--pending {
+	background: rgba(202, 138, 4, 0.25);
+	color: #e8c56a;
+}
+
+.nxc-cmp-banner--dark .nxc-cmp-badge--not-configured {
+	background: rgba(255, 255, 255, 0.15);
+	color: #bbbbbb;
+}
+
+/* ── Link informative legali nel banner ── */
+.nxc-cmp-banner__links {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 0 0 12px;
+	font-size: 12px;
+	color: var(--nxc-cmp-color-text-muted);
+}
+
+.nxc-cmp-link {
+	color: var(--nxc-cmp-color-accent);
+	text-decoration: underline;
+}
+
+.nxc-cmp-link:hover,
+.nxc-cmp-link:focus {
+	color: var(--nxc-cmp-color-primary-hover);
+}
+
+/* ── Embed esterni gated ([nxc_embed]) ── */
+.nxc-embed-gated {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 180px;
+	padding: 24px;
+	border: 1px dashed var(--nxc-cmp-color-border);
+	border-radius: var(--nxc-cmp-radius);
+	background: rgba(0, 0, 0, 0.03);
+	text-align: center;
+}
+
+.nxc-embed-gated--active {
+	border: none;
+	padding: 0;
+	background: none;
+	min-height: 0;
+}
+
+.nxc-embed-gated__btn {
+	padding: 10px 20px;
+	background: var(--nxc-cmp-color-primary);
+	color: #ffffff;
+	border: none;
+	border-radius: var(--nxc-cmp-radius);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.nxc-embed-gated__btn:hover,
+.nxc-embed-gated__btn:focus {
+	background: var(--nxc-cmp-color-primary-hover);
+}
+
+.nxc-embed-gated__note {
+	margin: 0;
+	max-width: 460px;
+	font-size: 12px;
+	color: var(--nxc-cmp-color-text-muted);
+}

@@ -19,6 +19,7 @@
 	var rejectBtn = null;
 	var customizeBtn = null;
 	var categoriesPanel = null;
+	var externalToggle = null;
 	var analyticsToggle = null;
 	var marketingToggle = null;
 	var floatingTrigger = null;
@@ -48,6 +49,7 @@
 		rejectBtn = banner.querySelector('[data-action="reject"]');
 		customizeBtn = banner.querySelector('[data-action="customize"]');
 		categoriesPanel = document.getElementById('nxc-cmp-categories');
+		externalToggle = document.getElementById('nxc-cat-external');
 		analyticsToggle = document.getElementById('nxc-cat-analytics');
 		marketingToggle = document.getElementById('nxc-cat-marketing');
 		floatingTrigger = document.querySelector('.nxc-cmp-floating-trigger');
@@ -62,8 +64,56 @@
 		if (customizeBtn) customizeBtn.addEventListener('click', handleAction.bind(null, 'customize'));
 		if (floatingTrigger) floatingTrigger.addEventListener('click', openBanner);
 
+		// Pulsanti "Gestisci cookie" (footer nativo, shortcode [nxc_legal_links]).
+		document.querySelectorAll('.nxc-cmp-open').forEach(function (el) {
+			el.addEventListener('click', openBanner);
+		});
+
+		if (externalToggle) externalToggle.addEventListener('change', updateToggleVisual);
 		if (analyticsToggle) analyticsToggle.addEventListener('change', updateToggleVisual);
 		if (marketingToggle) marketingToggle.addEventListener('change', updateToggleVisual);
+
+		// Disclosure "Cookie di questa categoria": mostra/nasconde la tabella.
+		banner.querySelectorAll('[data-action="toggle-cookies"]').forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var target = document.getElementById(btn.getAttribute('data-target'));
+				if (!target) return;
+				var open = target.hasAttribute('hidden');
+				if (open) {
+					target.removeAttribute('hidden');
+				} else {
+					target.setAttribute('hidden', 'hidden');
+				}
+				btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+			});
+		});
+
+		// Delegation: pulsante "Carica contenuto esterno" degli embed gated
+		// (i nodi sono nel contenuto della pagina, fuori dal banner).
+		document.addEventListener('click', function (e) {
+			var btn = e.target && e.target.closest ? e.target.closest('[data-action="load-embed"]') : null;
+			if (!btn) return;
+			e.preventDefault();
+
+			var existing = getConsentCookieData();
+			if (existing && existing.categories && existing.categories.external) {
+				var node = btn.closest('[data-nxc-external-embed]');
+				if (node) activateEmbed(node);
+				return;
+			}
+
+			// Consenso mancante: apri il banner in modalità personalizza.
+			openBanner();
+			if (categoriesPanel) categoriesPanel.style.display = 'block';
+		});
+
+		// Embed già autorizzati da un consenso precedente: attivazione immediata.
+		if (getConsentCookieData()) {
+			var pre = getConsentCookieData();
+			if (pre.categories && pre.categories.external) {
+				activateAllEmbeds();
+			}
+		}
 
 		// Se il consenso è già stato espresso (flag window.nxcConsentData
 		// impostato dallo script inline in wp_head, oppure cookie leggibile),
@@ -169,12 +219,13 @@
 		banner.style.display = 'block';
 		banner.style.visibility = 'visible';
 
-		// Se il consenso è già stato dato, mostra un messaggio.
-		if (isConsentGiven()) {
-			alert('Le tue preferenze cookie sono già state salvate. Ricarica la pagina per applicare eventuali cambiamenti.');
-			closeBanner();
-			return;
+		// GDPR: il consenso è revocabile/modificabile in ogni momento — apri
+		// sempre il pannello personalizza precompilato con le preferenze salvate.
+		var existing = getConsentCookieData();
+		if (existing && existing.categories) {
+			applyConsentToToggles(existing.categories);
 		}
+		if (categoriesPanel) categoriesPanel.style.display = 'block';
 
 		var firstFocusable = banner.querySelector('button, h2');
 		if (firstFocusable) firstFocusable.focus();
@@ -217,6 +268,7 @@
 			case 'accept':
 				saveConsent({
 					necessary: true,
+					external: true,
 					analytics: true,
 					marketing: true
 				});
@@ -225,6 +277,7 @@
 			case 'reject':
 				saveConsent({
 					necessary: true,
+					external: false,
 					analytics: false,
 					marketing: false
 				});
@@ -276,6 +329,14 @@
 
 		// Allinea gli switch alle preferenze appena salvate.
 		applyConsentToToggles(consentState);
+
+		// Aggiorna i badge di stato dei cookie nel banner.
+		refreshCookieBadges(consentState);
+
+		// Attiva gli embed gated se la categoria esterna è stata acconsentita.
+		if (consentState.external) {
+			activateAllEmbeds();
+		}
 
 		// Chiudi il banner.
 		closeBanner();
@@ -337,6 +398,10 @@
 	function applyConsentToToggles(categories) {
 		if (!categories) return;
 
+		if (externalToggle) {
+			externalToggle.checked = !!categories.external;
+			updateToggleVisual.call(externalToggle);
+		}
 		if (analyticsToggle) {
 			analyticsToggle.checked = !!categories.analytics;
 			updateToggleVisual.call(analyticsToggle);
@@ -345,6 +410,67 @@
 			marketingToggle.checked = !!categories.marketing;
 			updateToggleVisual.call(marketingToggle);
 		}
+	}
+
+	// ──────────────────────────────────────────────
+	// Badge di stato cookie + embed gated
+	// ──────────────────────────────────────────────
+
+	/**
+	 * Aggiorna i badge "Attivo / In attesa / Non configurato" delle righe
+	 * cookie in base al consenso appena salvato e ai servizi configurati.
+	 *
+	 * @param {Object} consentState Categorie accettate.
+	 */
+	function refreshCookieBadges(consentState) {
+		var cfg = (typeof nxcCmpConfig !== 'undefined') ? nxcCmpConfig : {};
+		var services = cfg.services || {};
+		var labels = cfg.statusLabels || {};
+
+		document.querySelectorAll('.nxc-cmp-cookie-row').forEach(function (row) {
+			var cat = row.getAttribute('data-cat') || '';
+			var service = row.getAttribute('data-service') || '';
+			var status;
+
+			if (cat === 'necessary' || (consentState && consentState[cat])) {
+				status = (service && !services[service]) ? 'not-configured' : 'active';
+			} else {
+				status = 'pending';
+			}
+
+			var badge = row.querySelector('.nxc-cmp-badge');
+			if (badge) {
+				badge.className = 'nxc-cmp-badge nxc-cmp-badge--' + status;
+				badge.textContent = labels[status] || status;
+			}
+		});
+	}
+
+	/** Sostituisce un placeholder gated con il suo iframe. */
+	function activateEmbed(node) {
+		if (!node || node.getAttribute('data-embed-active') === '1') return;
+		var src = node.getAttribute('data-src');
+		if (!src) return;
+
+		var iframe = document.createElement('iframe');
+		iframe.setAttribute('src', src);
+		iframe.setAttribute('loading', 'lazy');
+		iframe.setAttribute('title', node.getAttribute('data-title') || 'Contenuto esterno');
+		var w = node.getAttribute('data-width');
+		var h = node.getAttribute('data-height');
+		if (w) iframe.setAttribute('width', w);
+		if (h) iframe.setAttribute('height', h);
+		iframe.setAttribute('style', 'max-width:100%;border:0;');
+
+		node.innerHTML = '';
+		node.appendChild(iframe);
+		node.setAttribute('data-embed-active', '1');
+		node.classList.add('nxc-embed-gated--active');
+	}
+
+	/** Attiva tutti i placeholder gated presenti nella pagina. */
+	function activateAllEmbeds() {
+		document.querySelectorAll('[data-nxc-external-embed]').forEach(activateEmbed);
 	}
 
 	// ──────────────────────────────────────────────

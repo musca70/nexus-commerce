@@ -131,6 +131,209 @@ function nxc_cmp_get_policy_version(): string {
 }
 
 /**
+ * ---------------------------------------------------------------
+ * 2b. Registro Cookie (categorie, cookie attivi, servizi)
+ * ---------------------------------------------------------------
+ */
+
+/**
+ * Etichette e descrizioni delle categorie del consenso (in ordine di
+ * presentazione nel banner).
+ *
+ * @return array
+ */
+function nxc_cmp_category_labels(): array {
+	return array(
+		'necessary' => array(
+			'label' => __( 'Tecnici / Necessari', 'nexus-commerce' ),
+			'desc'  => __( 'Indispensabili al funzionamento del sito (carrello, sessione, preferenze cookie). Non possono essere disattivati.', 'nexus-commerce' ),
+		),
+		'external' => array(
+			'label' => __( 'Contenuti esterni', 'nexus-commerce' ),
+			'desc'  => __( 'Necessari per caricare contenuti incorporati di terze parti, come mappe Google o video YouTube.', 'nexus-commerce' ),
+		),
+		'analytics' => array(
+			'label' => __( 'Statistiche', 'nexus-commerce' ),
+			'desc'  => __( 'Ci aiutano a capire come i visitatori usano il sito, tramite dati aggregati e anonimi.', 'nexus-commerce' ),
+		),
+		'marketing' => array(
+			'label' => __( 'Marketing', 'nexus-commerce' ),
+			'desc'  => __( 'Utilizzati per mostrarti pubblicità pertinente e per misurarne l\'efficacia.', 'nexus-commerce' ),
+		),
+	);
+}
+
+/**
+ * Registro cookie curato del tema, usato dal banner CMP (pannello
+ * "cookie di questa categoria") e dalla generazione della Cookie Policy.
+ *
+ * Chiavi per voce:
+ * - category: necessary | external | analytics | marketing
+ * - names:    array di nomi cookie (wildcard consentiti, es. _ga_*)
+ * - provider: titolare/terze parte che imposta il cookie
+ * - purpose:  finalità di elaborazione
+ * - duration: durata indicativa
+ * - service:  chiave vuota (sempre attivo nella categoria) oppure
+ *             'ga4' | 'meta' | 'gads' (attivo solo se il servizio è
+ *             configurato nel tab Tracking)
+ * - conditional: true = il cookie esiste solo se la pagina contiene
+ *             il contenuto esterno corrispondente (es. mappa/iframe)
+ *
+ * Estendibile: add_filter( 'nxc_cookie_registry', function( $registry ) { ... } );
+ *
+ * @return array
+ */
+function nxc_cmp_get_cookie_registry(): array {
+	$registry = array(
+		array(
+			'category' => 'necessary',
+			'names'    => array( 'nxc_consent' ),
+			'provider' => 'Nexus Commerce (tema)',
+			'purpose'  => 'Memorizza le preferenze cookie espresse dall\'utente.',
+			'duration' => '365 giorni',
+			'service'  => '',
+		),
+		array(
+			'category' => 'necessary',
+			'names'    => array( 'wordpress_test_cookie', 'wordpress_*', 'wordpress_logged_in_*' ),
+			'provider' => 'WordPress',
+			'purpose'  => 'Autenticazione, sessione e verifica del supporto cookie.',
+			'duration' => 'Sessione',
+			'service'  => '',
+		),
+		array(
+			'category' => 'necessary',
+			'names'    => array( 'woocommerce_cart_hash', 'woocommerce_items_in_cart', 'wp_woocommerce_session_*', 'woocommerce_recently_viewed' ),
+			'provider' => 'WooCommerce',
+			'purpose'  => 'Gestione del carrello, della sessione e dei prodotti visti di recente.',
+			'duration' => 'Sessione',
+			'service'  => '',
+		),
+		array(
+			'category' => 'external',
+			'names'    => array( 'NID', 'CONSENT', '1P_JAR', 'DV' ),
+			'provider' => 'Google Maps',
+			'purpose'  => 'Funzionamento della mappa incorporata (iframe Google Maps).',
+			'duration' => 'Vari (fino a 6 mesi)',
+			'service'  => '',
+			'conditional' => true,
+		),
+		array(
+			'category' => 'external',
+			'names'    => array( 'VISITOR_INFO1_LIVE', 'YSC', 'PREF' ),
+			'provider' => 'YouTube',
+			'purpose'  => 'Riproduzione e memorizzazione delle preferenze del video incorporato.',
+			'duration' => 'Fino a 6 mesi',
+			'service'  => '',
+			'conditional' => true,
+		),
+		array(
+			'category' => 'analytics',
+			'names'    => array( '_ga', '_gid', '_ga_*' ),
+			'provider' => 'Google (Google Analytics 4)',
+			'purpose'  => 'Distinzione univoca degli utenti e misurazione del traffico (uso statistico).',
+			'duration' => 'Fino a 2 anni',
+			'service'  => 'ga4',
+		),
+		array(
+			'category' => 'analytics',
+			'names'    => array( '_gat_gtag_*' ),
+			'provider' => 'Google (Google Analytics 4)',
+			'purpose'  => 'Limitazione del numero di richieste a Google Analytics.',
+			'duration' => '1 minuto',
+			'service'  => 'ga4',
+		),
+		array(
+			'category' => 'marketing',
+			'names'    => array( '_fbp' ),
+			'provider' => 'Meta (Facebook)',
+			'purpose'  => 'Misura dell\'efficacia delle inserzioni e remarketing.',
+			'duration' => 'Fino a 90 giorni',
+			'service'  => 'meta',
+		),
+		array(
+			'category' => 'marketing',
+			'names'    => array( '_gcl_au', 'IDE', 'test_cookie' ),
+			'provider' => 'Google Ads / DoubleClick',
+			'purpose'  => 'Misura delle conversioni e personalizzazione pubblicitaria.',
+			'duration' => 'Fino a 1 anno',
+			'service'  => 'gads',
+		),
+	);
+
+	/**
+	 * Permette a thematic/developer di estendere o sostituire il registro cookie.
+	 *
+	 * @param array $registry
+	 */
+	return apply_filters( 'nxc_cookie_registry', $registry );
+}
+
+/**
+ * Etichetta leggibile dello stato di un cookie del registro.
+ *
+ * @param string $status active | pending | not-configured.
+ * @return string
+ */
+function nxc_cmp_status_label( string $status ): string {
+	$labels = array(
+		'active'         => __( 'Attivo', 'nexus-commerce' ),
+		'pending'        => __( 'In attesa del consenso', 'nexus-commerce' ),
+		'not-configured' => __( 'Servizio non configurato', 'nexus-commerce' ),
+	);
+
+	return isset( $labels[ $status ] ) ? $labels[ $status ] : $status;
+}
+
+/**
+ * Stato di un cookie del registro rispetto al consenso espresso e ai
+ * servizi effettivamente configurati nel tab Tracking.
+ *
+ * @param array $entry Voce del registro cookie.
+ * @return string active | pending | not-configured
+ */
+function nxc_cmp_cookie_status( array $entry ): string {
+	$cat = isset( $entry['category'] ) ? $entry['category'] : 'necessary';
+
+	// I cookie tecnici/necessari sono sempre attivi (art. 122 Codice Privacy).
+	if ( 'necessary' !== $cat ) {
+		$consent = nxc_cmp_get_cookie_consent();
+		if ( ! is_array( $consent ) || empty( $consent['categories'][ $cat ] ) ) {
+			return 'pending';
+		}
+	}
+
+	$service = isset( $entry['service'] ) ? $entry['service'] : '';
+	if ( '' !== $service && function_exists( 'nxc_tracking_get_settings' ) ) {
+		$tracking   = nxc_tracking_get_settings();
+		$configured = false;
+		if ( 'ga4' === $service ) {
+			$configured = '' !== trim( (string) $tracking['ga4_measurement_id'] );
+		} elseif ( 'meta' === $service ) {
+			$configured = '' !== trim( (string) $tracking['meta_pixel_id'] );
+		} elseif ( 'gads' === $service ) {
+			$configured = '' !== trim( (string) $tracking['google_ads_conversion_id'] );
+		}
+		if ( ! $configured ) {
+			return 'not-configured';
+		}
+	}
+
+	return 'active';
+}
+
+/**
+ * Il consenso alla categoria "Contenuti esterni" è già stato espresso?
+ *
+ * @return bool
+ */
+function nxc_cmp_is_external_consented(): bool {
+	$consent = nxc_cmp_get_cookie_consent();
+
+	return is_array( $consent ) && ! empty( $consent['categories']['external'] );
+}
+
+/**
  * Legge e valida il cookie del consenso.
  *
  * Il valore è salvato URL-encoded (il JSON non è un cookie-octet valido per
@@ -162,10 +365,14 @@ function nxc_cmp_get_cookie_consent(): ?array {
 function nxc_cmp_has_full_consent(): bool {
 	$consent = nxc_cmp_get_cookie_consent();
 
+	// Le categorie salvate senza la chiave "external" (cookie emessi prima
+	// dell'introduzione della categoria) valgono come consenso non completo:
+	// il banner riappare e l'utente può esprimere anche la nuova preferenza.
 	return is_array( $consent )
-		&& isset( $consent['categories']['analytics'], $consent['categories']['marketing'] )
+		&& isset( $consent['categories']['analytics'], $consent['categories']['marketing'], $consent['categories']['external'] )
 		&& true === $consent['categories']['analytics']
-		&& true === $consent['categories']['marketing'];
+		&& true === $consent['categories']['marketing']
+		&& true === $consent['categories']['external'];
 }
 
 /** Sanitizza e salva le impostazioni del banner (via Ajax admin). */
@@ -311,11 +518,10 @@ add_action( 'wp_head', 'nxc_inject_consent_script', 1 );
  * Viene stampato da wp_footer con priorità 20, dopo l'iniezione dello script in wp_head.
  */
 function nxc_render_consent_banner(): void {
-	// Con consenso completo il banner (e il trigger float) non serve: non renderizzarlo.
-	if ( nxc_cmp_has_full_consent() ) {
-		return;
-	}
-
+	// NB: il banner (e il trigger flottante) viene SEMPRE renderizzato: il
+	// consenso deve restare revocabile/modificabile in ogni momento (GDPR,
+	// art. 7.3). Con consenso completo il JS lo lascia nascosto ma espone il
+	// trigger "Gestisci cookie" per riaprirlo.
 	$settings = nxc_cmp_get_settings();
 
 	// Attributi aria-Label per accessibilità.
@@ -363,40 +569,95 @@ function nxc_render_consent_banner(): void {
 		<!-- Categorie granulari (visibili solo in modalità Personalizza) -->
 		<div class="nxc-cmp-banner__categories" id="nxc-cmp-categories" style="display:none;">
 
-			<div class="nxc-cmp-category nxc-cmp-category--necessary" aria-label="Cookie tecnici necessari">
+			<?php
+			$consent_now = nxc_cmp_get_cookie_consent();
+			$registry    = nxc_cmp_get_cookie_registry();
+
+			foreach ( nxc_cmp_category_labels() as $cat_key => $cat ) :
+				$is_necessary = ( 'necessary' === $cat_key );
+				$is_checked   = $is_necessary
+					|| ( is_array( $consent_now ) && ! empty( $consent_now['categories'][ $cat_key ] ) );
+
+				// Cookie del registro belonging a questa categoria.
+				$entries = array_values(
+					array_filter(
+						$registry,
+						static function ( $entry ) use ( $cat_key ) {
+							return isset( $entry['category'] ) && $cat_key === $entry['category'];
+						}
+					)
+				);
+				?>
+			<div class="nxc-cmp-category nxc-cmp-category--<?php echo esc_attr( $cat_key ); ?>">
 				<div class="nxc-cmp-category__info">
-					<span class="nxc-cmp-category__label">Cookie Tecnici</span>
-					<span class="nxc-cmp-category__desc">Indispensabili per il funzionamento del sito. Non possono essere disattivati.</span>
+					<span class="nxc-cmp-category__label"><?php echo esc_html( $cat['label'] ); ?></span>
+					<span class="nxc-cmp-category__desc"><?php echo esc_html( $cat['desc'] ); ?></span>
 				</div>
-				<label class="nxc-cmp-switch nxc-cmp-switch--read-only">
-					<input type="checkbox" id="nxc-cat-necessary" checked disabled />
+				<label class="nxc-cmp-switch<?php echo $is_necessary ? ' nxc-cmp-switch--read-only' : ''; ?>">
+					<input type="checkbox" id="nxc-cat-<?php echo esc_attr( $cat_key ); ?>"
+						<?php checked( $is_checked ); ?>
+						<?php disabled( $is_necessary ); ?> />
 					<span class="nxc-cmp-switch__slider" aria-hidden="true"></span>
 				</label>
 			</div>
 
-			<div class="nxc-cmp-category" aria-label="Cookie analitici">
-				<div class="nxc-cmp-category__info">
-					<span class="nxc-cmp-category__label">Cookie Analitici</span>
-					<span class="nxc-cmp-category__desc">Ci aiutano a capire come visiti il sito tramite dati anonimi.</span>
-				</div>
-				<label class="nxc-cmp-switch">
-					<input type="checkbox" id="nxc-cat-analytics" />
-					<span class="nxc-cmp-switch__slider" aria-hidden="true"></span>
-				</label>
-			</div>
+			<button type="button"
+				class="nxc-cmp-cookies-toggle"
+				data-action="toggle-cookies"
+				data-target="nxc-cmp-cookies-<?php echo esc_attr( $cat_key ); ?>"
+				aria-expanded="false"
+				aria-controls="nxc-cmp-cookies-<?php echo esc_attr( $cat_key ); ?>">
+				<?php
+				printf(
+					/* translators: %d: numero di cookie registrati nella categoria. */
+					esc_html__( 'Cookie di questa categoria (%d)', 'nexus-commerce' ),
+					count( $entries )
+				);
+				?>
+			</button>
 
-			<div class="nxc-cmp-category" aria-label="Cookie di marketing">
-				<div class="nxc-cmp-category__info">
-					<span class="nxc-cmp-category__label">Cookie di Marketing</span>
-					<span class="nxc-cmp-category__desc">Utilizzati per mostrarti pubblicità pertinenti.</span>
-				</div>
-				<label class="nxc-cmp-switch">
-					<input type="checkbox" id="nxc-cat-marketing" />
-					<span class="nxc-cmp-switch__slider" aria-hidden="true"></span>
-				</label>
+			<div class="nxc-cmp-cookies" id="nxc-cmp-cookies-<?php echo esc_attr( $cat_key ); ?>" hidden>
+				<table class="nxc-cmp-cookies__table">
+					<thead>
+						<tr>
+							<th scope="col"><?php esc_html_e( 'Cookie', 'nexus-commerce' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Titolare', 'nexus-commerce' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Finalità', 'nexus-commerce' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Durata', 'nexus-commerce' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Stato', 'nexus-commerce' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $entries as $entry ) :
+							$status    = nxc_cmp_cookie_status( $entry );
+							$cond_note = ! empty( $entry['conditional'] )
+								? '<span class="nxc-cmp-cookie-note"> — ' . esc_html__( 'solo se la pagina contiene il contenuto incorporato', 'nexus-commerce' ) . '</span>'
+								: '';
+							?>
+						<tr class="nxc-cmp-cookie-row" data-cat="<?php echo esc_attr( $cat_key ); ?>" data-service="<?php echo esc_attr( isset( $entry['service'] ) ? $entry['service'] : '' ); ?>">
+							<td><code><?php echo esc_html( implode( ', ', $entry['names'] ) ); ?></code><?php echo $cond_note; ?></td>
+							<td><?php echo esc_html( $entry['provider'] ); ?></td>
+							<td><?php echo esc_html( $entry['purpose'] ); ?></td>
+							<td><?php echo esc_html( $entry['duration'] ); ?></td>
+							<td><span class="nxc-cmp-badge nxc-cmp-badge--<?php echo esc_attr( $status ); ?>"><?php echo esc_html( nxc_cmp_status_label( $status ) ); ?></span></td>
+						</tr>
+						<?php endforeach; ?>
+						<?php if ( empty( $entries ) ) : ?>
+						<tr><td colspan="5"><?php esc_html_e( 'Nessun cookie registrato per questa categoria.', 'nexus-commerce' ); ?></td></tr>
+						<?php endif; ?>
+					</tbody>
+				</table>
 			</div>
+			<?php endforeach; ?>
 
 		</div><!-- /.nxc-cmp-banner__categories -->
+
+		<!-- Link alle informative legali -->
+		<div class="nxc-cmp-banner__links">
+			<a class="nxc-cmp-link" href="<?php echo esc_url( nxc_get_legal_page_url( 'privacy' ) ); ?>"><?php esc_html_e( 'Privacy Policy', 'nexus-commerce' ); ?></a>
+			<span aria-hidden="true">·</span>
+			<a class="nxc-cmp-link" href="<?php echo esc_url( nxc_get_legal_page_url( 'cookie' ) ); ?>"><?php esc_html_e( 'Cookie Policy', 'nexus-commerce' ); ?></a>
+		</div>
 
 		<!-- Pulsanti azione -->
 		<div class="nxc-cmp-banner__actions">
@@ -426,19 +687,18 @@ add_action( 'wp_footer', 'nxc_render_consent_banner', 20 );
 
 /**
  * ---------------------------------------------------------------
- * 5. Enqueue CSS/JS del CMP (solo se il consenso non è stato ancora dato)
+ * 5. Enqueue CSS/JS del CMP
  * ---------------------------------------------------------------
  */
 
 /**
- * Enqueue gli asset JS/CSS del CMP solo quando necessario.
- * Controlla se il cookie nxc_consent esiste con un consenso completo: se sì, non serve il banner.
+ * Enqueue gli asset JS/CSS del CMP.
+ * Vengono sempre caricati: il consenso deve restare modificabile/revocabile
+ * in ogni momento (GDPR art. 7.3) e i badge/embed dipendono dal JS.
  */
 function nxc_enqueue_cmp_assets(): void {
-	// Con consenso completo espresso non serve il banner.
-	if ( nxc_cmp_has_full_consent() ) {
-		return;
-	}
+	// NB: CSS/JS sempre caricati: servono al trigger "Gestisci cookie" e alla
+	// revoca del consenso anche dopo il primo accredito (GDPR art. 7.3).
 
 	// CSS del CMP.
 	wp_register_style(
@@ -460,10 +720,23 @@ function nxc_enqueue_cmp_assets(): void {
 	);
 	// Passare le impostazioni al JS (il nonce è obbligatorio: senza, ogni
 	// salvataggio viene rifiutato con 403 dall'endpoint AJAX).
+	$tracking_settings = function_exists( 'nxc_tracking_get_settings' ) ? nxc_tracking_get_settings() : array();
 	wp_localize_script( 'nxc-cmp-js', 'nxcCmpConfig', array(
-		'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+		'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 		'policyVersion'  => nxc_cmp_get_policy_version(),
-		'nonce'        => nxc_get_consent_nonce(),
+		'nonce'          => nxc_get_consent_nonce(),
+		// Stato di configurazione dei servizi: serve al JS per aggiornare gli
+		// badge di stato dei cookie dopo il salvataggio del consenso.
+		'services'       => array(
+			'ga4'  => '' !== trim( (string) ( $tracking_settings['ga4_measurement_id'] ?? '' ) ),
+			'meta' => '' !== trim( (string) ( $tracking_settings['meta_pixel_id'] ?? '' ) ),
+			'gads' => '' !== trim( (string) ( $tracking_settings['google_ads_conversion_id'] ?? '' ) ),
+		),
+		'statusLabels'   => array(
+			'active'         => nxc_cmp_status_label( 'active' ),
+			'pending'        => nxc_cmp_status_label( 'pending' ),
+			'not-configured' => nxc_cmp_status_label( 'not-configured' ),
+		),
 	) );
 	wp_enqueue_script( 'nxc-cmp-js' );
 }
@@ -496,13 +769,14 @@ function nxc_save_consent_frontend(): void {
 
 	$categories = array(
 		'necessary' => true,  // Sempre true.
+		'external'  => false,
 		'analytics' => false,
 		'marketing' => false,
 	);
 
 	if ( is_array( $categories_raw ) ) {
 		foreach ( $categories_raw as $key => $val ) {
-			if ( in_array( $key, array( 'analytics', 'marketing' ), true ) ) {
+			if ( in_array( $key, array( 'external', 'analytics', 'marketing' ), true ) ) {
 				// filter_var: gestisce bool, "true"/"false", 1/0 senza sorprese
 				// ((bool) "false" sarebbe true).
 				$categories[ $key ] = filter_var( $val, FILTER_VALIDATE_BOOLEAN );
@@ -583,3 +857,73 @@ add_action( 'wp_ajax_nopriv_nxc_save_consent', 'nxc_save_consent_frontend' );
 function nxc_get_consent_nonce(): string {
 	return wp_create_nonce( 'nxc_save_consent' );
 }
+
+/**
+ * ---------------------------------------------------------------
+ * 7. Contenuti esterni gated (mappe, video, social embed)
+ * ---------------------------------------------------------------
+ */
+
+/**
+ * Shortcode [nxc_embed] — incorpora contenuti di terze parti (Google Maps,
+ * YouTube, ...) soggetto alla categoria "Contenuti esterni" del consenso.
+ *
+ * Con consenso già espresso: iframe renderizzato subito.
+ * Senza consenso: placeholder con pulsante — il CMP JS carica l'iframe al
+ * click (apre il banner se il consenso manca) o dopo il salvataggio.
+ *
+ * Uso: [nxc_embed url="https://www.google.com/maps/embed?pb=..." title="Mappa" width="600" height="450"]
+ *
+ * @param array|string $atts Attributi shortcode.
+ * @return string HTML
+ */
+function nxc_external_embed_shortcode( $atts ): string {
+	$atts = shortcode_atts(
+		array(
+			'url'    => '',
+			'title'  => '',
+			'width'  => '560',
+			'height' => '315',
+		),
+		is_array( $atts ) ? $atts : array(),
+		'nxc_embed'
+	);
+
+	$url = esc_url( (string) $atts['url'] );
+	if ( '' === $url ) {
+		return '';
+	}
+
+	$title  = sanitize_text_field( (string) $atts['title'] );
+	$width  = absint( $atts['width'] );
+	$height = absint( $atts['height'] );
+	$width  = $width ? $width : 560;
+	$height = $height ? $height : 315;
+
+	// Consenso già espresso: iframe diretto.
+	if ( nxc_cmp_is_external_consented() ) {
+		return sprintf(
+			'<iframe class="nxc-external-embed" src="%1$s" title="%2$s" width="%3$d" height="%4$d" loading="lazy" style="max-width:100%%;border:0;" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>',
+			esc_url( $atts['url'] ),
+			esc_attr( $title ),
+			$width,
+			$height
+		);
+	}
+
+	// Placeholder gated: il JS (cmp-consent.js) sostituisce l'iframe al
+	// consenso o al click sul pulsante.
+	return sprintf(
+		'<div class="nxc-embed-gated" data-nxc-external-embed data-src="%1$s" data-title="%2$s" data-width="%3$d" data-height="%4$d">
+			<button type="button" class="nxc-embed-gated__btn" data-action="load-embed">%5$s</button>
+			<p class="nxc-embed-gated__note">%6$s</p>
+		</div>',
+		esc_url( $atts['url'] ),
+		esc_attr( $title ),
+		$width,
+		$height,
+		esc_html__( 'Carica contenuto esterno', 'nexus-commerce' ),
+		esc_html__( 'Contenuto incorporato di terze parti: richiede il consenso alla categoria "Contenuti esterni".', 'nexus-commerce' )
+	);
+}
+add_shortcode( 'nxc_embed', 'nxc_external_embed_shortcode' );
