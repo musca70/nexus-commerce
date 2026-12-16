@@ -148,8 +148,12 @@ function nxc_legal_page_option_map(): array {
 }
 
 /**
- * URL della pagina legale di un tipo (permalink se generata, altrimenti
- * fallback sul link_privacy del CMP per la privacy, home altrimenti).
+ * URL della pagina legale di un tipo (permalink se generata).
+ *
+ * Fallback: per 'privacy' usa il link_privacy configurato nel tab GDPR del
+ * CMP (comportamento storico). Per gli altri tipi, se la pagina non è stata
+ * generata restituisce stringa vuota: chi stampa i link (banner, footer nav,
+ * shortcode) deve ometterli invece di puntare alla home.
  *
  * @param string $type privacy | cookie | terms.
  * @return string
@@ -158,7 +162,7 @@ function nxc_get_legal_page_url( string $type ): string {
 	$map = nxc_legal_page_option_map();
 
 	if ( ! isset( $map[ $type ] ) ) {
-		return home_url( '/' );
+		return '';
 	}
 
 	$id = (int) get_option( $map[ $type ], 0 );
@@ -177,7 +181,7 @@ function nxc_get_legal_page_url( string $type ): string {
 		}
 	}
 
-	return home_url( '/' );
+	return '';
 }
 
 /**
@@ -268,6 +272,23 @@ function nxc_legal_cookie_table_for_category( string $cat_key ): string {
 }
 
 /**
+ * Link alla pagina legale di un tipo da usare nei documenti generati:
+ * anchor se la pagina esiste, testo semplice se non è stata generata
+ * (evita href="" che ricaricano la pagina corrente).
+ *
+ * @param string $type  privacy | cookie | terms.
+ * @param string $label Etichetta del link.
+ * @return string HTML già escaped.
+ */
+function nxc_legal_doc_link( string $type, string $label ): string {
+	$url = nxc_get_legal_page_url( $type );
+	if ( '' === $url ) {
+		return esc_html( $label );
+	}
+	return '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+}
+
+/**
  * Genera l'HTML della Privacy Policy.
  *
  * @return string
@@ -275,7 +296,6 @@ function nxc_legal_cookie_table_for_category( string $cat_key ): string {
 function nxc_generate_privacy_policy_html(): string {
 	$settings = nxc_legal_get_settings();
 	$date     = esc_html( wp_date( get_option( 'date_format' ) ) );
-	$cookie_url = esc_url( nxc_get_legal_page_url( 'cookie' ) );
 
 	$categories_summary = '';
 	foreach ( nxc_cmp_category_labels() as $key => $cat ) {
@@ -312,9 +332,9 @@ function nxc_generate_privacy_policy_html(): string {
 	$html .= '<p>' . esc_html__( 'Questo sito adotta un banner di consenso (CMP) che blocca ogni tecnologia di tracciamento fino al rilascio del consenso. Le categorie di cookie sono:', 'nexus-commerce' ) . '</p>';
 	$html .= '<ul>' . $categories_summary . '</ul>';
 	$html .= '<p>' . sprintf(
-		/* translators: %s: URL della Cookie Policy. */
+		/* translators: %s: link alla Cookie Policy. */
 		esc_html__( 'L\'elenco completo dei cookie è disponibile nella %s.', 'nexus-commerce' ),
-		'<a href="' . $cookie_url . '">' . esc_html__( 'Cookie Policy', 'nexus-commerce' ) . '</a>'
+		nxc_legal_doc_link( 'cookie', __( 'Cookie Policy', 'nexus-commerce' ) )
 	) . '</p>';
 
 	$html .= '<h2>' . esc_html__( '5. Destinatari e responsabili del trattamento', 'nexus-commerce' ) . '</h2>';
@@ -346,14 +366,14 @@ function nxc_generate_privacy_policy_html(): string {
 			$html .= '<li>' . esc_html( $svc ) . '</li>';
 		}
 		$html .= '</ul>';
-		$html .= '<p>' . esc_html__( 'Tali trasferimenti sono garantiti da: (i) le Clausole Contrattuali Standard adottate dalla Commissione europea (decisione 2021/914), incluse nei Data Processing Agreement dei fornitori; (ii) per i trasferimenti verso gli Stati Uniti, l\'adesione dei fornitore al EU-U.S. Data Privacy Framework o a frameworks equivalenti. I dati non vengono ulteriormente trasferiti o accessibile da autorità pubbliche di paesi terzi se non nei limiti di legge.', 'nexus-commerce' ) . '</p>';
+		$html .= '<p>' . esc_html__( 'Tali trasferimenti sono garantiti da: (i) le Clausole Contrattuali Standard adottate dalla Commissione europea (decisione 2021/914), incluse nei Data Processing Agreement dei fornitori; (ii) per i trasferimenti verso gli Stati Uniti, l\'adesione dei fornitori al EU-U.S. Data Privacy Framework o a frameworks equivalenti. I dati non vengono ulteriormente trasferiti o accessibile da autorità pubbliche di paesi terzi se non nei limiti di legge.', 'nexus-commerce' ) . '</p>';
 	} else {
 		$html .= '<p>' . esc_html__( 'I dati personali trattati tramite questo sito sono prevalentemente trattati all\'interno dell\'Unione Europea. Qualora vengano attivati servizi di tracciamento o analisi con server extra-UE (es. Google Analytics, Meta Pixel), la presente sezione sarà aggiornata a indicare i trasferimenti verso paesi terzi e le garanzie adottate (Clausole Contrattuali Standard, art. 46 GDPR).', 'nexus-commerce' ) . '</p>';
 	}
 	$html .= '<p>' . sprintf(
-		/* translators: %s: URL della Cookie Policy. */
+		/* translators: %s: link alla Cookie Policy. */
 		esc_html__( 'Per l\'elenco dei cookie impostati da questi servizi consultate la %s.', 'nexus-commerce' ),
-		'<a href="' . $cookie_url . '">' . esc_html__( 'Cookie Policy', 'nexus-commerce' ) . '</a>'
+		nxc_legal_doc_link( 'cookie', __( 'Cookie Policy', 'nexus-commerce' ) )
 	) . '</p>';
 
 	$html .= '<h2>' . esc_html__( '7. Conservazione dei dati', 'nexus-commerce' ) . '</h2>';
@@ -389,7 +409,6 @@ function nxc_generate_privacy_policy_html(): string {
 function nxc_generate_cookie_policy_html(): string {
 	$settings   = nxc_legal_get_settings();
 	$date       = esc_html( wp_date( get_option( 'date_format' ) ) );
-	$privacy_url = esc_url( nxc_get_legal_page_url( 'privacy' ) );
 
 	$html  = '<h1>' . esc_html( $settings['cookie_title'] ) . '</h1>';
 	$html .= nxc_legal_generated_note();
@@ -422,7 +441,7 @@ function nxc_generate_cookie_policy_html(): string {
 	$html .= '<p>' . sprintf(
 		/* translators: %s: URL della Privacy Policy. */
 		esc_html__( 'Per il trattamento dei dati personali in generale consultate la %s.', 'nexus-commerce' ),
-		'<a href="' . $privacy_url . '">' . esc_html__( 'Privacy Policy', 'nexus-commerce' ) . '</a>'
+		nxc_legal_doc_link( 'privacy', __( 'Privacy Policy', 'nexus-commerce' ) )
 	) . '</p>';
 
 	return $html;
@@ -437,8 +456,6 @@ function nxc_generate_terms_html(): string {
 	$settings = nxc_legal_get_settings();
 	$general  = function_exists( 'nxc_get_general_settings' ) ? nxc_get_general_settings() : array();
 	$date     = esc_html( wp_date( get_option( 'date_format' ) ) );
-	$privacy_url = esc_url( nxc_get_legal_page_url( 'privacy' ) );
-	$cookie_url  = esc_url( nxc_get_legal_page_url( 'cookie' ) );
 
 	$free_threshold = isset( $general['shipping_free_threshold'] ) ? (float) $general['shipping_free_threshold'] : 0.0;
 
@@ -485,9 +502,9 @@ function nxc_generate_terms_html(): string {
 	$html .= '<h2>' . esc_html__( '9. Privacy e cookie', 'nexus-commerce' ) . '</h2>';
 	$html .= '<p>' . sprintf(
 		/* translators: 1: URL privacy policy, 2: URL cookie policy. */
-		esc_html__( 'Il trattamento dei dati personali è disciplinato dalla %1\$s e dall\'uso dei cookie dalla %2\$s.', 'nexus-commerce' ),
-		'<a href="' . $privacy_url . '">' . esc_html__( 'Privacy Policy', 'nexus-commerce' ) . '</a>',
-		'<a href="' . $cookie_url . '">' . esc_html__( 'Cookie Policy', 'nexus-commerce' ) . '</a>'
+		esc_html__( 'Il trattamento dei dati personali è disciplinato dalla %1$s e dall\'uso dei cookie dalla %2$s.', 'nexus-commerce' ),
+		nxc_legal_doc_link( 'privacy', __( 'Privacy Policy', 'nexus-commerce' ) ),
+		nxc_legal_doc_link( 'cookie', __( 'Cookie Policy', 'nexus-commerce' ) )
 	) . '</p>';
 
 	$html .= '<h2>' . esc_html__( '10. Legge applicabile e foro', 'nexus-commerce' ) . '</h2>';
@@ -850,10 +867,24 @@ function nxc_legal_footer_nav(): string {
 		'terms'   => __( 'Condizioni di Vendita', 'nexus-commerce' ),
 	);
 
-	$html = '<nav class="site-legal-links" aria-label="' . esc_attr__( 'Informative legali', 'nexus-commerce' ) . '"><ul>';
+	// Solo i link con una pagina effettivamente disponibile: se le pagine
+	// non sono state generate il link viene omesso (non puntare alla home).
+	$html = '';
 	foreach ( $items as $type => $label ) {
-		$html .= '<li><a href="' . esc_url( nxc_get_legal_page_url( $type ) ) . '">' . esc_html( $label ) . '</a></li>';
+		$url = nxc_get_legal_page_url( $type );
+		if ( '' === $url ) {
+			continue;
+		}
+		if ( '' === $html ) {
+			$html = '<nav class="site-legal-links" aria-label="' . esc_attr__( 'Informative legali', 'nexus-commerce' ) . '"><ul>';
+		}
+		$html .= '<li><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></li>';
 	}
+
+	if ( '' === $html ) {
+		return '';
+	}
+
 	$html .= '<li><button type="button" class="nxc-cmp-open">' . esc_html__( 'Gestisci cookie', 'nexus-commerce' ) . '</button></li>';
 	$html .= '</ul></nav>';
 

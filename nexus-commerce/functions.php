@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // dall'header evita il drift già osservato in passato (1.0.0 qui vs 1.1.0 lì).
 // Bump obbligatorio a ogni fix/feature release (vedi PROJECT_RULES 10.8).
 $nxc_theme_version = wp_get_theme()->get( 'Version' );
-define( 'NXC_VERSION', $nxc_theme_version ? $nxc_theme_version : '1.2.0' );
+define( 'NXC_VERSION', $nxc_theme_version ? $nxc_theme_version : '1.2.1' );
 define( 'NXC_DIR', get_template_directory() );
 define( 'NXC_URI', get_template_directory_uri() );
 
@@ -60,11 +60,6 @@ require NXC_DIR . '/inc/performance.php';
 require NXC_DIR . '/inc/security-gdpr.php';
 
 /**
- * Load Legal Pages module (Privacy/Cookie Policy/Terms generation, consent retention).
- */
-require NXC_DIR . '/inc/legal-pages.php';
-
-/**
  * Load SEO & Schema Markup module (JSON-LD, OG/Twitter, breadcrumbs).
  */
 require NXC_DIR . '/inc/seo-schema.php';
@@ -80,6 +75,14 @@ if ( class_exists( 'WooCommerce' ) ) {
  * Load unified Theme Options admin panel (General, GDPR, Tracking, Performance tabs).
  */
 require NXC_DIR . '/inc/theme-options.php';
+
+/**
+ * Load Legal Pages module (Privacy/Cookie Policy/Terms generation, consent retention).
+ * NB: deve essere richiesto DOPO theme-options.php — il sottomenu "Pagine
+ * legali" si registra su admin_menu con il padre 'nexus-commerce' e, se il
+ * menu padre non esiste ancora, la pagina resta orfana (404 in admin).
+ */
+require NXC_DIR . '/inc/legal-pages.php';
 
 /**
  * Load Newsletter subscription module (shortcode, REST API, multi-provider).

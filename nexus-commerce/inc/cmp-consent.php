@@ -652,12 +652,29 @@ function nxc_render_consent_banner(): void {
 
 		</div><!-- /.nxc-cmp-banner__categories -->
 
-		<!-- Link alle informative legali -->
-		<div class="nxc-cmp-banner__links">
-			<a class="nxc-cmp-link" href="<?php echo esc_url( nxc_get_legal_page_url( 'privacy' ) ); ?>"><?php esc_html_e( 'Privacy Policy', 'nexus-commerce' ); ?></a>
-			<span aria-hidden="true">·</span>
-			<a class="nxc-cmp-link" href="<?php echo esc_url( nxc_get_legal_page_url( 'cookie' ) ); ?>"><?php esc_html_e( 'Cookie Policy', 'nexus-commerce' ); ?></a>
-		</div>
+		<!-- Link alle informative legali (solo se la pagina è disponibile) -->
+		<?php
+		$legal_links = array(
+			'privacy' => __( 'Privacy Policy', 'nexus-commerce' ),
+			'cookie'  => __( 'Cookie Policy', 'nexus-commerce' ),
+		);
+		$legal_html = '';
+		foreach ( $legal_links as $lg_type => $lg_label ) {
+			$lg_url = nxc_get_legal_page_url( $lg_type );
+			if ( '' === $lg_url ) {
+				continue;
+			}
+			if ( '' !== $legal_html ) {
+				$legal_html .= '<span aria-hidden="true">·</span>';
+			}
+			$legal_html .= '<a class="nxc-cmp-link" href="' . esc_url( $lg_url ) . '">' . esc_html( $lg_label ) . '</a>';
+		}
+		if ( '' !== $legal_html ) :
+			?>
+		<div class="nxc-cmp-banner__links"><?php echo $legal_html; // phpcs:ignore WordPress.Security.EscapeOutput -- HTML giàescaped. ?></div>
+			<?php
+		endif;
+		?>
 
 		<!-- Pulsanti azione -->
 		<div class="nxc-cmp-banner__actions">
